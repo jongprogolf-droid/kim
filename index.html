@@ -38,16 +38,31 @@
     max-width: 960px;
     margin: 0 auto;
     padding: 12px 14px calc(28px + env(safe-area-inset-bottom));
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
   header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
+  header > div { min-width: 0; }
   h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
-  .sub { margin: 2px 0 0; font-size: 12px; color: var(--quiet); }
+  .sub { margin: 2px 0 0; font-size: 12px; color: var(--quiet); line-height: 1.5; }
+  .ver {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: rgba(255,212,60,.16);
+    color: var(--key);
+    font-weight: 800;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  header > label.btn { flex-shrink: 0; white-space: nowrap; }
   .btn {
     appearance: none;
     border: none;
@@ -64,6 +79,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
+    text-decoration: none;
     transition: transform .12s ease-out, background .12s ease-out;
   }
   .btn:active { transform: scale(.97); }
@@ -73,6 +89,22 @@
   .btn.active { background: var(--text); color: var(--on-key); }
   .btn.small { min-height: 40px; padding: 0 10px; font-size: 13px; border-radius: 10px; }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .62; } }
+
+  /* Mode switch: 단일 / 정면·측면 */
+  .mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--card);
+    padding: 6px;
+    border-radius: 16px;
+    margin-bottom: 10px;
+  }
+  .mode-switch .btn { background: transparent; border-radius: 11px; min-height: 44px; font-size: 14px; }
+  .mode-switch .btn.active { background: var(--key); color: var(--on-key); }
+
+  body:not(.compare) .compare-only { display: none !important; }
+  body.compare .single-only { display: none !important; }
 
   .stage {
     position: relative;
@@ -84,6 +116,10 @@
     overflow: hidden;
     touch-action: none;
     margin-bottom: 10px;
+  }
+  .stage.compare {
+    aspect-ratio: 1 / 1;
+    max-height: none;
   }
   .stage canvas {
     width: 100%;
@@ -106,6 +142,8 @@
     gap: 6px;
     z-index: 5;
   }
+  /* compare mode: keep the REC badge clear of the canvas slot labels */
+  body.compare .badge-rec { left: auto; right: 12px; top: 42px; }
   .badge-rec.show { display: inline-flex; }
   .empty {
     position: absolute;
@@ -118,6 +156,7 @@
     text-align: center;
     padding: 24px;
     z-index: 4;
+    background: rgba(5,6,8,.72);
   }
   .empty p { margin: 0; font-size: 14px; color: var(--quiet); line-height: 1.5; }
   .hidden { display: none !important; }
@@ -133,18 +172,28 @@
   .scrub {
     flex: 1;
     min-width: 0;
+    width: 100%;
+    -webkit-appearance: none;
     appearance: none;
+    height: 30px;
+    margin: 0;
+    background: transparent;
+    outline: none;
+  }
+  .scrub::-webkit-slider-runnable-track {
     height: 6px;
     border-radius: 999px;
     background: var(--fill-strong);
-    outline: none;
   }
   .scrub::-webkit-slider-thumb {
+    -webkit-appearance: none;
     appearance: none;
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
+    margin-top: -8px;
     border-radius: 50%;
     background: var(--key);
+    border: none;
   }
   .time-read { font-size: 13px; color: var(--quiet); min-width: 52px; text-align: right; }
 
@@ -154,29 +203,78 @@
     gap: 6px;
     margin-bottom: 10px;
   }
+  .tools-grid .btn { padding: 0 4px; }
   .swatch-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 8px;
   }
   .swatches { display: flex; align-items: center; gap: 8px; }
   .swatch {
-    width: 34px; height: 34px; border-radius: 50%;
+    width: 40px; height: 40px; border-radius: 50%;
     border: 2px solid transparent; cursor: pointer;
+    padding: 0;
+    flex: 0 0 auto;
   }
   .swatch.selected { border-color: #fff; transform: scale(1.08); }
+
+  /* Compare mode: per-video sync controls */
+  .sync-block + .sync-block {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,.07);
+  }
+  .sync-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+  .slot-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .slot-tag::before {
+    content: '';
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--cyan);
+  }
+  .slot-tag.side::before { background: var(--key); }
+  .sync-time { font-size: 12.5px; color: var(--quiet); white-space: nowrap; }
+  .nudge-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .nudge-row .btn { padding: 0 4px; font-size: 12.5px; }
+  .anchor-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 8px;
+    margin: 12px 0 8px;
+  }
+  .anchor-row .btn { padding: 0 8px; }
 
   .rec-bar {
     display: grid;
     grid-template-columns: 1.4fr 1fr;
     gap: 8px;
   }
+  .rec-bar.even { grid-template-columns: 1fr 1fr; }
   .status {
     margin-top: 8px;
     font-size: 13px;
     color: var(--quiet);
     line-height: 1.45;
+    overflow-wrap: anywhere;
   }
   .status.ok { color: var(--green); }
   .status.err { color: var(--red); }
@@ -211,14 +309,21 @@
 <header>
   <div>
     <h1>스윙 보이스 분석 스튜디오</h1>
-    <p class="sub">영상 + 선 그리기 + 목소리 → 파일 1개 완성</p>
+    <p class="sub">영상 + 선 그리기 + 목소리 → 파일 1개 완성 <span class="ver">v2 · 정면·측면 비교</span></p>
   </div>
   <label class="btn small" for="videoInput">영상 열기</label>
   <input id="videoInput" type="file" accept="video/*" class="hidden">
+  <input id="videoInputB" type="file" accept="video/*" class="hidden">
 </header>
 
-<!-- Hidden source video rendered onto composite canvas -->
+<div class="mode-switch" id="modeSwitch" role="tablist" aria-label="모드 선택">
+  <button class="btn active" id="modeSingle" type="button">단일</button>
+  <button class="btn" id="modeCompare" type="button">정면·측면</button>
+</div>
+
+<!-- Hidden source videos rendered onto composite canvas (srcVid = 정면/단일, srcVid2 = 측면) -->
 <video id="srcVid" playsinline webkit-playsinline muted preload="metadata" class="hidden"></video>
+<video id="srcVid2" playsinline webkit-playsinline muted preload="metadata" class="hidden"></video>
 
 <div class="layout">
   <div>
@@ -226,28 +331,71 @@
       <canvas id="compCanvas"></canvas>
       <div class="badge-rec" id="recBadge">● REC <span id="recTimer">00:00</span></div>
       <div class="empty" id="emptyState">
-        <p>회원 스윙 영상을 불러온 뒤<br><strong>목소리 녹화 시작</strong>을 누르면<br>영상·선·목소리가 한 영상으로 저장돼요.</p>
-        <label class="btn primary" for="videoInput">영상 불러오기</label>
+        <p id="emptyMsg">회원 스윙 영상을 불러온 뒤<br><strong>목소리 녹화 시작</strong>을 누르면<br>영상·선·목소리가 한 영상으로 저장돼요.</p>
+        <label class="btn primary" for="videoInput" id="emptyLabel">영상 불러오기</label>
       </div>
     </div>
 
     <div class="panel">
       <div class="row nowrap" style="margin-bottom:8px;">
         <button class="btn small" id="playBtn" type="button">재생</button>
-        <input class="scrub" id="scrub" type="range" min="0" max="100" step="0.01" value="0">
+        <input class="scrub" id="scrub" type="range" min="0" max="100" step="0.01" value="0" aria-label="공통 타임라인">
         <span class="time-read" id="timeRead">0.00s</span>
       </div>
       <div class="row" style="justify-content:space-between;">
-        <div class="row">
+        <div class="row" style="gap:6px;">
           <button class="btn small" id="prevFrame" type="button">-1컷</button>
           <button class="btn small" id="nextFrame" type="button">+1컷</button>
         </div>
-        <div class="row" id="speedBtns">
+        <div class="row" id="speedBtns" style="gap:6px;">
           <button class="btn small" data-spd="0.25" type="button">0.25x</button>
           <button class="btn small active" data-spd="0.5" type="button">0.5x</button>
+          <button class="btn small" data-spd="0.75" type="button">0.75x</button>
           <button class="btn small" data-spd="1" type="button">1x</button>
         </div>
       </div>
+    </div>
+
+    <div class="panel compare-only" id="srcPanel">
+      <div class="rec-bar even">
+        <label class="btn" for="videoInput" id="frontPickLbl">정면 영상</label>
+        <label class="btn" for="videoInputB" id="sidePickLbl">측면 영상</label>
+      </div>
+      <div class="status" id="srcInfo">정면: 없음 · 측면: 없음</div>
+    </div>
+
+    <div class="panel compare-only" id="syncPanel">
+      <div class="sync-block">
+        <div class="sync-head">
+          <span class="slot-tag">정면</span>
+          <span class="sync-time" id="timeARead">영상 없음</span>
+        </div>
+        <input class="scrub" id="scrubA" type="range" min="0" max="100" step="0.01" value="0" aria-label="정면 영상 위치">
+        <div class="nudge-row">
+          <button class="btn small" type="button" data-nudge="A" data-step="f-">−1컷</button>
+          <button class="btn small" type="button" data-nudge="A" data-step="-0.03">−0.03s</button>
+          <button class="btn small" type="button" data-nudge="A" data-step="0.03">+0.03s</button>
+          <button class="btn small" type="button" data-nudge="A" data-step="f+">+1컷</button>
+        </div>
+      </div>
+      <div class="sync-block">
+        <div class="sync-head">
+          <span class="slot-tag side">측면</span>
+          <span class="sync-time" id="timeBRead">영상 없음</span>
+        </div>
+        <input class="scrub" id="scrubB" type="range" min="0" max="100" step="0.01" value="0" aria-label="측면 영상 위치">
+        <div class="nudge-row">
+          <button class="btn small" type="button" data-nudge="B" data-step="f-">−1컷</button>
+          <button class="btn small" type="button" data-nudge="B" data-step="-0.03">−0.03s</button>
+          <button class="btn small" type="button" data-nudge="B" data-step="0.03">+0.03s</button>
+          <button class="btn small" type="button" data-nudge="B" data-step="f+">+1컷</button>
+        </div>
+      </div>
+      <div class="anchor-row">
+        <button class="btn small primary" id="anchorBtn" type="button">기준점 고정</button>
+        <button class="btn small" id="anchorResetBtn" type="button">기준점 초기화</button>
+      </div>
+      <div class="status" id="offsetRead">정면·측면 영상을 둘 다 불러오면 오프셋을 맞출 수 있어요.</div>
     </div>
   </div>
 
@@ -255,9 +403,11 @@
     <div class="panel">
       <div class="tools-grid" id="toolBtns">
         <button class="btn small active" data-tool="line" type="button">직선</button>
+        <button class="btn small" data-tool="arrow" type="button">화살표</button>
         <button class="btn small" data-tool="vline" type="button">수직</button>
         <button class="btn small" data-tool="hline" type="button">수평</button>
         <button class="btn small" data-tool="circle" type="button">원</button>
+        <button class="btn small" data-tool="angle" type="button">각도</button>
         <button class="btn small" data-tool="free" type="button">펜</button>
       </div>
       <div class="swatch-row">
@@ -292,6 +442,7 @@
 
     <div class="panel">
       <p class="note">
+        · <strong>단일</strong>은 영상 1개를 크게, <strong>정면·측면</strong>은 두 영상을 나란히 놓고 기준점을 맞춰 함께 재생·녹화해요.<br>
         · 반드시 <strong>HTTPS 주소</strong>(Netlify·Vercel·GitHub Pages 등)의 Safari / Chrome에서 열어야 마이크 녹음 권한이 뜹니다.<br>
         · iPhone Safari에서 <strong>공유 → 홈 화면에 추가</strong>하면 일반 앱처럼 바로 열립니다.
       </p>
@@ -301,12 +452,16 @@
 
 <script>
 (() => {
-  const vid = document.getElementById('srcVid');
+  const vidA = document.getElementById('srcVid');
+  const vidB = document.getElementById('srcVid2');
   const canvas = document.getElementById('compCanvas');
   const ctx = canvas.getContext('2d');
   const stage = document.getElementById('stageWrap');
   const emptyState = document.getElementById('emptyState');
+  const emptyMsg = document.getElementById('emptyMsg');
+  const emptyLabel = document.getElementById('emptyLabel');
   const videoInput = document.getElementById('videoInput');
+  const videoInputB = document.getElementById('videoInputB');
   const playBtn = document.getElementById('playBtn');
   const scrub = document.getElementById('scrub');
   const timeRead = document.getElementById('timeRead');
@@ -317,11 +472,28 @@
   const resultPanel = document.getElementById('resultPanel');
   const outVid = document.getElementById('outVid');
   const downloadLink = document.getElementById('downloadLink');
+  const modeSingleBtn = document.getElementById('modeSingle');
+  const modeCompareBtn = document.getElementById('modeCompare');
+  const scrubA = document.getElementById('scrubA');
+  const scrubB = document.getElementById('scrubB');
+  const timeARead = document.getElementById('timeARead');
+  const timeBRead = document.getElementById('timeBRead');
+  const offsetRead = document.getElementById('offsetRead');
+  const srcInfo = document.getElementById('srcInfo');
+  const anchorBtn = document.getElementById('anchorBtn');
+  const anchorResetBtn = document.getElementById('anchorResetBtn');
 
-  // Fixed high-res composite canvas (3:4 vertical coaching frame)
-  const CW = 720, CH = 960;
+  // Composite canvas: single = 720x960 (3:4), compare = 960x960 (1:1, two 480x960 halves)
+  let CW = 720, CH = 960;
   canvas.width = CW;
   canvas.height = CH;
+
+  let compare = false;
+  let timeA = 0, timeB = 0;      // paused playhead of each video (seconds)
+  let syncOffset = 0;            // side - front (seconds)
+  let anchored = false;
+  let currentRate = 0.5;
+  let nameA = '', nameB = '';
 
   let shapes = [];
   let activeTool = 'line';
@@ -337,57 +509,204 @@
   let recTick = null;
   let outBlobUrl = null;
 
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const durA = () => (isFinite(vidA.duration) ? vidA.duration : 0);
+  const durB = () => (isFinite(vidB.duration) ? vidB.duration : 0);
+  const hasA = () => !!vidA.src;
+  const hasB = () => !!vidB.src;
+  const hasAny = () => (compare ? (hasA() || hasB()) : hasA());
+  const masterDur = () => (compare ? (hasA() ? durA() : durB()) : durA());
+  const masterTime = () => (compare ? (hasA() ? timeA : timeB) : timeA);
+  const isPlaying = () => ((compare && !hasA() && hasB()) ? !vidB.paused : (hasA() && !vidA.paused));
+
   function setStatus(msg, cls = '') {
     statusTxt.textContent = msg;
     statusTxt.className = 'status' + (cls ? ' ' + cls : '');
   }
 
+  function fmtOff(s) {
+    if (Math.abs(s) < 0.0005) return '0.00s';
+    return (s > 0 ? '+' : '−') + Math.abs(s).toFixed(2) + 's';
+  }
+
   function drawShape(targetCtx, s, w, h) {
     targetCtx.save();
+    if (s.clip) {
+      targetCtx.beginPath();
+      targetCtx.rect(s.clip[0] * w, 0, (s.clip[1] - s.clip[0]) * w, h);
+      targetCtx.clip();
+    }
     targetCtx.strokeStyle = s.color;
+    targetCtx.fillStyle = s.color;
     targetCtx.lineWidth = Math.max(4, Math.round(w * 0.008));
     targetCtx.lineCap = 'round';
     targetCtx.lineJoin = 'round';
+
+    if (s.tool === 'angle') {
+      const cx = s.x1 * w, cy = s.y1 * h;
+      const dx = (s.x2 - s.x1) * w, dy = (s.y2 - s.y1) * h;
+      const r = Math.hypot(dx, dy);
+      if (r > 6) {
+        // vertical reference ray (dashed)
+        targetCtx.save();
+        targetCtx.globalAlpha = 0.75;
+        targetCtx.setLineDash([10, 8]);
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx, cy);
+        targetCtx.lineTo(cx, cy - Math.max(r, w * 0.1));
+        targetCtx.stroke();
+        targetCtx.restore();
+        // solid ray to pointer
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx, cy);
+        targetCtx.lineTo(cx + dx, cy + dy);
+        targetCtx.stroke();
+        // arc + degrees
+        const aRef = -Math.PI / 2;
+        const aRay = Math.atan2(dy, dx);
+        let diff = aRay - aRef;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const ar = Math.min(r * 0.45, w * 0.09);
+        targetCtx.beginPath();
+        targetCtx.arc(cx, cy, ar, aRef, aRay, diff < 0);
+        targetCtx.stroke();
+        const deg = Math.round(Math.abs(diff) * 180 / Math.PI);
+        const mid = aRef + diff / 2;
+        targetCtx.font = '700 ' + Math.round(w * 0.032) + 'px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif';
+        targetCtx.textAlign = 'center';
+        targetCtx.textBaseline = 'middle';
+        targetCtx.fillText(deg + '°', cx + Math.cos(mid) * (ar + w * 0.04), cy + Math.sin(mid) * (ar + w * 0.04));
+      }
+      targetCtx.restore();
+      return;
+    }
+
     targetCtx.beginPath();
     if (s.tool === 'line') {
       targetCtx.moveTo(s.x1 * w, s.y1 * h);
       targetCtx.lineTo(s.x2 * w, s.y2 * h);
+      targetCtx.stroke();
+    } else if (s.tool === 'arrow') {
+      const x1 = s.x1 * w, y1 = s.y1 * h, x2 = s.x2 * w, y2 = s.y2 * h;
+      targetCtx.moveTo(x1, y1);
+      targetCtx.lineTo(x2, y2);
+      targetCtx.stroke();
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const head = Math.max(16, w * 0.036);
+      targetCtx.beginPath();
+      targetCtx.moveTo(x2, y2);
+      targetCtx.lineTo(x2 - head * Math.cos(ang - 0.45), y2 - head * Math.sin(ang - 0.45));
+      targetCtx.lineTo(x2 - head * Math.cos(ang + 0.45), y2 - head * Math.sin(ang + 0.45));
+      targetCtx.closePath();
+      targetCtx.fill();
     } else if (s.tool === 'vline') {
       const x = s.x1 * w;
       targetCtx.moveTo(x, 0);
       targetCtx.lineTo(x, h);
+      targetCtx.stroke();
     } else if (s.tool === 'hline') {
       const y = s.y1 * h;
       targetCtx.moveTo(0, y);
       targetCtx.lineTo(w, y);
+      targetCtx.stroke();
     } else if (s.tool === 'circle') {
       const cx = s.x1 * w, cy = s.y1 * h;
       const rx = (s.x2 - s.x1) * w, ry = (s.y2 - s.y1) * h;
       targetCtx.arc(cx, cy, Math.hypot(rx, ry), 0, Math.PI * 2);
+      targetCtx.stroke();
     } else if (s.tool === 'free' && s.pts.length > 1) {
       targetCtx.moveTo(s.pts[0][0] * w, s.pts[0][1] * h);
       for (let i = 1; i < s.pts.length; i++) {
         targetCtx.lineTo(s.pts[i][0] * w, s.pts[i][1] * h);
       }
+      targetCtx.stroke();
     }
-    targetCtx.stroke();
     targetCtx.restore();
+  }
+
+  function drawContain(v, x0, y0, w, h) {
+    if (!v || !v.src || v.readyState < 2 || !v.videoWidth || !v.videoHeight) return false;
+    const vR = v.videoWidth / v.videoHeight;
+    const cR = w / h;
+    let dw = w, dh = h, dx = x0, dy = y0;
+    if (vR > cR) { dh = w / vR; dy = y0 + (h - dh) / 2; }
+    else { dw = h * vR; dx = x0 + (w - dw) / 2; }
+    ctx.drawImage(v, dx, dy, dw, dh);
+    return true;
+  }
+
+  function roundRectPath(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function drawSlotLabel(text, x, y, accent) {
+    ctx.save();
+    ctx.font = '800 40px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif';
+    const tw = ctx.measureText(text).width;
+    const ph = 64, pw = tw + 78;
+    roundRectPath(ctx, x, y, pw, ph, 32);
+    ctx.fillStyle = 'rgba(5,8,12,.72)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x + 36, y + ph / 2, 11, 0, Math.PI * 2);
+    ctx.fillStyle = accent;
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillText(text, x + 58, y + ph / 2 + 2);
+    ctx.restore();
+  }
+
+  function drawSlotEmpty(x0, w, text) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,.30)';
+    ctx.font = '700 34px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x0 + w / 2, CH / 2);
+    ctx.restore();
   }
 
   // Continuous render loop keeps MediaRecorder stream alive smoothly
   function renderLoop() {
-    ctx.fillStyle = '#050608';
-    ctx.fillRect(0, 0, CW, CH);
-    if (vid.readyState >= 2 && vid.videoWidth) {
-      const vR = vid.videoWidth / vid.videoHeight;
-      const cR = CW / CH;
-      let dw = CW, dh = CH, dx = 0, dy = 0;
-      if (vR > cR) { dh = CW / vR; dy = (CH - dh) / 2; }
-      else { dw = CH * vR; dx = (CW - dw) / 2; }
-      ctx.drawImage(vid, dx, dy, dw, dh);
+    if (compare) {
+      const half = CW / 2;
+      ctx.fillStyle = '#050608';
+      ctx.fillRect(0, 0, CW, CH);
+      ctx.fillStyle = '#0F141B';
+      ctx.fillRect(0, 0, half, CH);
+      ctx.fillRect(half, 0, CW - half, CH);
+      const okA = drawContain(vidA, 0, 0, half, CH);
+      const okB = drawContain(vidB, half, 0, half, CH);
+      if (!okA) drawSlotEmpty(0, half, '정면 영상 없음');
+      if (!okB) drawSlotEmpty(half, half, '측면 영상 없음');
+      ctx.fillStyle = 'rgba(255,255,255,.30)';
+      ctx.fillRect(half - 2, 0, 4, CH);
+      drawSlotLabel('정면', 18, 18, '#38DAFF');
+      drawSlotLabel('측면', half + 18, 18, '#FFD43C');
+    } else {
+      ctx.fillStyle = '#050608';
+      ctx.fillRect(0, 0, CW, CH);
+      drawContain(vidA, 0, 0, CW, CH);
     }
     for (const s of shapes) drawShape(ctx, s, CW, CH);
     if (curShape) drawShape(ctx, curShape, CW, CH);
+
+    // While playing in compare mode, keep the side video locked to the front video + offset
+    if (compare && hasA() && hasB() && !vidA.paused && !vidA.ended) {
+      const target = clamp(vidA.currentTime + syncOffset, 0, durB());
+      if (!vidB.ended && target <= durB() - 0.02 && Math.abs(vidB.currentTime - target) > 0.06) {
+        vidB.currentTime = target;
+      }
+    }
     requestAnimationFrame(renderLoop);
   }
   renderLoop();
@@ -401,14 +720,18 @@
   }
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (!vid.src) return;
+    if (!hasAny()) return;
     canvas.setPointerCapture(e.pointerId);
     drawing = true;
     const p = getNormPt(e);
+    let clip = null;
+    if (compare && (activeTool === 'vline' || activeTool === 'hline')) {
+      clip = p.x < 0.5 ? [0, 0.5] : [0.5, 1];
+    }
     if (activeTool === 'free') {
       curShape = { tool: 'free', color: activeColor, pts: [[p.x, p.y]] };
     } else {
-      curShape = { tool: activeTool, color: activeColor, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+      curShape = { tool: activeTool, color: activeColor, x1: p.x, y1: p.y, x2: p.x, y2: p.y, clip };
     }
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -441,59 +764,349 @@
   document.getElementById('undoBtn').addEventListener('click', () => { shapes.pop(); });
   document.getElementById('clearBtn').addEventListener('click', () => { shapes = []; });
 
+  // ---------- UI state ----------
+  function updateEmpty() {
+    emptyState.classList.toggle('hidden', hasAny());
+  }
+
+  function labelTexts() {
+    if (compare) {
+      emptyMsg.innerHTML = '정면·측면 스윙 영상을 각각 불러온 뒤<br><strong>기준점을 맞추고</strong> 함께 재생하면<br>두 화면·선·목소리가 한 영상으로 저장돼요.';
+      emptyLabel.textContent = '정면 영상 불러오기';
+    } else {
+      emptyMsg.innerHTML = '회원 스윙 영상을 불러온 뒤<br><strong>목소리 녹화 시작</strong>을 누르면<br>영상·선·목소리가 한 영상으로 저장돼요.';
+      emptyLabel.textContent = '영상 불러오기';
+    }
+  }
+
+  function updateCommonUI() {
+    const d = masterDur();
+    const t = masterTime();
+    scrub.max = String(d || 1);
+    scrub.value = String(clamp(t, 0, d || 1));
+    timeRead.textContent = t.toFixed(2) + 's';
+  }
+
+  function updateSyncUI() {
+    if (!compare) return;
+    scrubA.max = String(durA() || 1);
+    scrubA.value = String(clamp(timeA, 0, durA() || 1));
+    scrubB.max = String(durB() || 1);
+    scrubB.value = String(clamp(timeB, 0, durB() || 1));
+    timeARead.textContent = hasA() ? timeA.toFixed(2) + 's / ' + durA().toFixed(2) + 's' : '영상 없음';
+    timeBRead.textContent = hasB() ? timeB.toFixed(2) + 's / ' + durB().toFixed(2) + 's' : '영상 없음';
+    const both = hasA() && hasB();
+    const off = both ? syncOffset : 0;
+    const fr = Math.round(off * 30);
+    const frs = (fr > 0 ? '+' : fr < 0 ? '−' : '') + Math.abs(fr) + '컷';
+    offsetRead.textContent = !both
+      ? '정면·측면 영상을 둘 다 불러오면 오프셋을 맞출 수 있어요.'
+      : (anchored ? '기준점 고정됨 · 측면 오프셋 ' : '미고정 · 현재 오프셋 ') + fmtOff(off) + ' (' + frs + ')';
+    offsetRead.className = 'status' + (anchored && both ? ' ok' : '');
+    srcInfo.textContent = '정면: ' + (hasA() ? nameA : '없음') + ' · 측면: ' + (hasB() ? nameB : '없음');
+  }
+
+  function updatePlayBtn() {
+    playBtn.textContent = isPlaying() ? '정지' : '재생';
+  }
+
+  function pauseAll() {
+    if (hasA() && !vidA.paused) vidA.pause();
+    if (compare && hasB() && !vidB.paused) vidB.pause();
+    if (hasA()) timeA = vidA.currentTime;
+    if (compare && hasB()) timeB = vidB.currentTime;
+    updatePlayBtn();
+  }
+
+  function setCommonTime(t) {
+    if (compare) {
+      const d = masterDur();
+      t = clamp(t, 0, d || 0);
+      if (hasA() && hasB()) {
+        timeA = t; vidA.currentTime = t;
+        timeB = clamp(t + syncOffset, 0, durB()); vidB.currentTime = timeB;
+      } else if (hasA()) {
+        timeA = t; vidA.currentTime = t;
+      } else if (hasB()) {
+        timeB = t; vidB.currentTime = t;
+      }
+    } else if (hasA()) {
+      timeA = clamp(t, 0, durA() || 0);
+      vidA.currentTime = timeA;
+    }
+    updateCommonUI();
+    if (compare) updateSyncUI();
+  }
+
+  // Individual fine-adjust: moves only that slot and updates the live offset
+  function adjustSlot(slot, newTime) {
+    if (slot === 'A') {
+      if (!hasA()) return;
+      timeA = clamp(newTime, 0, durA());
+      vidA.currentTime = timeA;
+    } else {
+      if (!hasB()) return;
+      timeB = clamp(newTime, 0, durB());
+      vidB.currentTime = timeB;
+    }
+    if (compare && hasA() && hasB()) {
+      syncOffset = timeB - timeA;
+      anchored = false;
+    }
+    updateCommonUI();
+    updateSyncUI();
+  }
+
+  function nudgeSlot(slot, d) {
+    pauseAll();
+    if (slot === 'A') adjustSlot('A', timeA + d);
+    else adjustSlot('B', timeB + d);
+  }
+
+  // ---------- video loading ----------
+  function loadFile(file, slot) {
+    if (!file) return;
+    if (recording) {
+      setStatus('녹화 중에는 영상을 바꿀 수 없어요. 녹화를 정지한 뒤 바꿔 주세요.', 'err');
+      return;
+    }
+    const v = slot === 'B' ? vidB : vidA;
+    pauseAll();
+    v.src = URL.createObjectURL(file);
+    v.playbackRate = currentRate;
+    v.load();
+    if (slot === 'B') { timeB = 0; nameB = file.name || '측면 영상'; }
+    else { timeA = 0; nameA = file.name || '정면 영상'; }
+    shapes = [];
+    curShape = null;
+    drawing = false;
+    syncOffset = 0;
+    anchored = false;
+    resultPanel.classList.add('hidden');
+    updateEmpty();
+    updateCommonUI();
+    updateSyncUI();
+    if (slot === 'B') {
+      setStatus('측면 영상을 불러왔어요. 각 영상의 임팩트 프레임을 맞춘 뒤 [기준점 고정]을 눌러 주세요.', 'ok');
+    } else if (compare) {
+      setStatus('정면 영상을 불러왔어요. 이제 [측면 영상]도 불러와 보세요.', 'ok');
+    } else {
+      setStatus('영상을 불러왔어요. 재생 위치를 맞추고 녹화를 시작하세요.', 'ok');
+    }
+  }
+
   videoInput.addEventListener('change', () => {
     const f = videoInput.files && videoInput.files[0];
-    if (!f) return;
-    vid.src = URL.createObjectURL(f);
-    vid.playbackRate = 0.5;
-    vid.load();
-    emptyState.classList.add('hidden');
-    shapes = [];
-    resultPanel.classList.add('hidden');
-    setStatus('영상을 불러왔어요. 재생 위치를 맞추고 녹화를 시작하세요.', 'ok');
+    loadFile(f, 'A');
+    videoInput.value = '';
+  });
+  videoInputB.addEventListener('change', () => {
+    const f = videoInputB.files && videoInputB.files[0];
+    loadFile(f, 'B');
+    videoInputB.value = '';
   });
 
-  vid.addEventListener('loadedmetadata', () => {
-    scrub.max = String(vid.duration || 1);
-    scrub.value = '0';
-    timeRead.textContent = '0.00s';
-    vid.currentTime = 0.01;
+  vidA.addEventListener('loadedmetadata', () => {
+    timeA = 0.01;
+    vidA.currentTime = 0.01;
+    updateCommonUI();
+    if (compare) updateSyncUI();
+    updateEmpty();
   });
-  vid.addEventListener('timeupdate', () => {
-    if (!isNaN(vid.currentTime)) {
-      scrub.value = String(vid.currentTime);
-      timeRead.textContent = vid.currentTime.toFixed(2) + 's';
+  vidB.addEventListener('loadedmetadata', () => {
+    timeB = 0.01;
+    vidB.currentTime = 0.01;
+    if (compare && hasA()) {
+      timeB = clamp(timeA, 0, durB());
+      vidB.currentTime = timeB;
+      syncOffset = timeB - timeA;
+    }
+    updateSyncUI();
+  });
+
+  vidA.addEventListener('timeupdate', () => {
+    if (!hasA()) return;
+    timeA = vidA.currentTime;
+    if (!compare || hasA()) updateCommonUI();
+    if (compare) updateSyncUI();
+  });
+  vidB.addEventListener('timeupdate', () => {
+    if (!hasB()) return;
+    timeB = vidB.currentTime;
+    if (compare && !hasA()) updateCommonUI();
+    if (compare) updateSyncUI();
+  });
+
+  vidA.addEventListener('play', () => { updatePlayBtn(); });
+  vidA.addEventListener('pause', () => {
+    if (compare && hasB() && !vidB.paused) vidB.pause();
+    timeA = vidA.currentTime;
+    updatePlayBtn();
+  });
+  vidA.addEventListener('ended', () => {
+    if (compare && hasB() && !vidB.paused) vidB.pause();
+    updatePlayBtn();
+  });
+  vidB.addEventListener('play', () => { updatePlayBtn(); });
+  vidB.addEventListener('pause', () => {
+    timeB = vidB.currentTime;
+    updatePlayBtn();
+  });
+  vidB.addEventListener('ended', () => {
+    if (compare && hasA() && !vidA.paused) vidA.pause();
+    updatePlayBtn();
+  });
+
+  // ---------- common controls ----------
+  playBtn.addEventListener('click', () => {
+    if (!hasAny()) return setStatus('먼저 영상을 불러와 주세요.', 'err');
+    if (isPlaying()) {
+      if (hasA() && !vidA.paused) vidA.pause();
+      if (compare && hasB() && !vidB.paused) vidB.pause();
+      updatePlayBtn();
+      return;
+    }
+    if (compare) {
+      if (hasA() && hasB()) {
+        const startA = (vidA.ended || vidA.currentTime >= durA() - 0.03) ? 0 : vidA.currentTime;
+        timeA = startA;
+        vidA.currentTime = startA;
+        timeB = clamp(startA + syncOffset, 0, durB());
+        vidB.currentTime = timeB;
+        vidA.playbackRate = currentRate;
+        vidB.playbackRate = currentRate;
+        vidA.play().catch(() => {});
+        vidB.play().catch(() => {});
+      } else if (hasA()) {
+        if (vidA.ended || vidA.currentTime >= durA() - 0.03) { vidA.currentTime = 0; timeA = 0; }
+        vidA.playbackRate = currentRate;
+        vidA.play().catch(() => {});
+      } else if (hasB()) {
+        if (vidB.ended || vidB.currentTime >= durB() - 0.03) { vidB.currentTime = 0; timeB = 0; }
+        vidB.playbackRate = currentRate;
+        vidB.play().catch(() => {});
+      }
+    } else {
+      if (vidA.paused) {
+        vidA.playbackRate = currentRate;
+        vidA.play().catch(() => {});
+      } else {
+        vidA.pause();
+      }
     }
   });
-  vid.addEventListener('play', () => { playBtn.textContent = '정지'; });
-  vid.addEventListener('pause', () => { playBtn.textContent = '재생'; });
 
-  playBtn.addEventListener('click', () => {
-    if (!vid.src) return setStatus('먼저 영상을 불러와 주세요.', 'err');
-    if (vid.paused) vid.play().catch(() => {});
-    else vid.pause();
-  });
   scrub.addEventListener('input', () => {
-    if (!vid.src) return;
-    vid.currentTime = parseFloat(scrub.value) || 0;
+    if (!hasAny()) return;
+    setCommonTime(parseFloat(scrub.value) || 0);
   });
+
   document.getElementById('prevFrame').addEventListener('click', () => {
-    if (!vid.src) return;
-    vid.pause();
-    vid.currentTime = Math.max(0, vid.currentTime - 1/30);
+    if (!hasAny()) return;
+    pauseAll();
+    setCommonTime(masterTime() - 1 / 30);
   });
   document.getElementById('nextFrame').addEventListener('click', () => {
-    if (!vid.src) return;
-    vid.pause();
-    vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 1/30);
+    if (!hasAny()) return;
+    pauseAll();
+    setCommonTime(masterTime() + 1 / 30);
   });
+
   document.getElementById('speedBtns').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-spd]');
     if (!b) return;
-    vid.playbackRate = parseFloat(b.dataset.spd);
+    currentRate = parseFloat(b.dataset.spd);
+    if (hasA()) vidA.playbackRate = currentRate;
+    if (hasB()) vidB.playbackRate = currentRate;
     document.querySelectorAll('#speedBtns button').forEach(x => x.classList.toggle('active', x === b));
   });
 
+  // ---------- compare-mode sync controls ----------
+  scrubA.addEventListener('input', () => {
+    if (!hasA()) return;
+    pauseAll();
+    adjustSlot('A', parseFloat(scrubA.value) || 0);
+  });
+  scrubB.addEventListener('input', () => {
+    if (!hasB()) return;
+    pauseAll();
+    adjustSlot('B', parseFloat(scrubB.value) || 0);
+  });
+  document.querySelectorAll('[data-nudge]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const st = b.dataset.step;
+      const d = st === 'f-' ? -1 / 30 : st === 'f+' ? 1 / 30 : parseFloat(st);
+      nudgeSlot(b.dataset.nudge, d);
+    });
+  });
+
+  anchorBtn.addEventListener('click', () => {
+    if (!compare) return;
+    if (!hasA() || !hasB()) {
+      setStatus('정면·측면 영상을 둘 다 불러와야 기준점을 고정할 수 있어요.', 'err');
+      return;
+    }
+    pauseAll();
+    syncOffset = timeB - timeA;
+    anchored = true;
+    updateSyncUI();
+    setStatus('기준점 고정 완료! 측면 오프셋 ' + fmtOff(syncOffset) + '. 이제 공통 재생·타임라인으로 두 영상이 함께 움직여요.', 'ok');
+  });
+  anchorResetBtn.addEventListener('click', () => {
+    if (!compare) return;
+    pauseAll();
+    syncOffset = 0;
+    anchored = false;
+    if (hasA() && hasB()) {
+      timeB = clamp(timeA, 0, durB());
+      vidB.currentTime = timeB;
+    }
+    updateSyncUI();
+    updateCommonUI();
+    setStatus('기준점을 초기화했어요. 두 영상이 같은 시점으로 맞춰집니다.');
+  });
+
+  // ---------- mode switch ----------
+  function setMode(nextCompare) {
+    if (nextCompare === compare) return;
+    if (recording) {
+      setStatus('녹화 중에는 모드를 바꿀 수 없어요. 녹화를 먼저 정지해 주세요.', 'err');
+      return;
+    }
+    pauseAll();
+    compare = nextCompare;
+    document.body.classList.toggle('compare', compare);
+    stage.classList.toggle('compare', compare);
+    CW = compare ? 960 : 720;
+    CH = 960;
+    canvas.width = CW;
+    canvas.height = CH;
+    shapes = [];
+    curShape = null;
+    drawing = false;
+    syncOffset = 0;
+    anchored = false;
+    if (compare && hasB()) {
+      timeB = hasA() ? clamp(timeA, 0, durB()) : 0;
+      vidB.currentTime = timeB;
+    }
+    modeSingleBtn.classList.toggle('active', !compare);
+    modeCompareBtn.classList.toggle('active', compare);
+    if (hasA()) vidA.playbackRate = currentRate;
+    if (hasB()) vidB.playbackRate = currentRate;
+    labelTexts();
+    updateEmpty();
+    updateCommonUI();
+    updateSyncUI();
+    updatePlayBtn();
+    setStatus(compare
+      ? '정면·측면 비교 모드예요. 두 영상을 불러오고, 각각 임팩트 프레임을 맞춘 뒤 [기준점 고정] → 함께 재생하세요.'
+      : '단일 모드예요. 영상 하나를 크게 보며 그리기·녹화할 수 있어요.');
+  }
+  modeSingleBtn.addEventListener('click', () => setMode(false));
+  modeCompareBtn.addEventListener('click', () => setMode(true));
+
+  // ---------- recording ----------
   function pickMime() {
     const cands = [
       'video/mp4;codecs=avc1,mp4a.40.2',
@@ -515,7 +1128,7 @@
   }
 
   async function startRec() {
-    if (!vid.src) {
+    if (!hasAny()) {
       setStatus('먼저 영상을 불러와 주세요.', 'err');
       return;
     }
@@ -582,7 +1195,7 @@
   });
 
   document.getElementById('snapBtn').addEventListener('click', () => {
-    if (!vid.src) return setStatus('먼저 영상을 불러와 주세요.', 'err');
+    if (!hasAny()) return setStatus('먼저 영상을 불러와 주세요.', 'err');
     const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = url;
@@ -592,6 +1205,13 @@
     a.remove();
     setStatus('현재 화면 PNG를 저장했어요.', 'ok');
   });
+
+  // initial UI sync
+  labelTexts();
+  updateEmpty();
+  updateCommonUI();
+  updateSyncUI();
+  updatePlayBtn();
 })();
 </script>
 </body>
