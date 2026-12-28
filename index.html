@@ -320,6 +320,148 @@
     margin: 0;
   }
 
+  /* ⑧ v2.2 분석 기록 저장 (구글 시트) */
+  .save-panel { padding: 10px; }
+  .save-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .save-title { margin: 0; font-size: 14px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+  .save-conn {
+    flex: 0 0 auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.09);
+    color: var(--quiet);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .save-conn.ok { background: rgba(74,222,128,.16); color: var(--green); }
+  .save-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .span2 { grid-column: 1 / -1; }
+  .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .field-label { font-size: 11.5px; font-weight: 600; color: var(--quiet); padding-left: 2px; line-height: 1.3; }
+  .inp {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    min-height: 42px;
+    padding: 0 10px;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 10px;
+    background: rgba(255,255,255,.06);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1.3;
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+  .inp::placeholder { color: rgba(165,172,184,.6); }
+  .inp:focus { outline: 2px solid var(--key); outline-offset: 1px; border-color: transparent; }
+  textarea.inp { display: block; padding: 8px 10px; min-height: 54px; resize: vertical; }
+  select.inp {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23A5ACB8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 30px;
+    text-overflow: ellipsis;
+  }
+  select.inp option { background: #161A22; color: var(--text); }
+  .ro-box {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    min-width: 0;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.08);
+    background: rgba(255,255,255,.035);
+    font-size: 13.5px;
+    line-height: 1.3;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .ro-box.is-empty { color: rgba(165,172,184,.6); }
+  .sv-meta { margin-top: 8px; }
+  .sv-save-btn { width: 100%; min-height: 46px; margin-top: 10px; font-size: 15px; font-weight: 800; }
+  .sv-sub-actions { margin-top: 6px; }
+  .sv-status { margin-top: 6px; }
+  .conn-details { margin-top: 8px; border-top: 1px solid rgba(255,255,255,.07); }
+  .conn-details summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 42px;
+    padding: 4px 2px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .conn-details summary::-webkit-details-marker { display: none; }
+  .conn-details summary::after {
+    content: '▾';
+    margin-left: auto;
+    color: var(--quiet);
+    font-size: 12px;
+    transition: transform .15s ease-out;
+  }
+  .conn-details[open] summary::after { transform: rotate(180deg); }
+  .conn-body { display: flex; flex-direction: column; gap: 6px; padding-bottom: 4px; }
+  .conn-body .rec-bar .btn { min-height: 42px; }
+  .recent-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,.07);
+  }
+  .recent-title { font-size: 13px; font-weight: 800; white-space: nowrap; }
+  .recent-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .recent-empty { padding: 4px 2px; }
+  .rec-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.06);
+  }
+  .rec-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .rec-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .rec-name { font-size: 13.5px; font-weight: 800; overflow-wrap: anywhere; }
+  .rec-date { margin-left: auto; font-size: 11.5px; color: var(--quiet); white-space: nowrap; }
+  .rec-badge {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .rec-badge.sent { background: rgba(74,222,128,.16); color: var(--green); }
+  .rec-badge.pending { background: rgba(255,212,60,.16); color: var(--key); }
+  .rec-meta { font-size: 11.5px; color: var(--quiet); overflow-wrap: anywhere; }
+  .rec-issue { font-size: 12.5px; color: var(--text); line-height: 1.4; overflow-wrap: anywhere; }
+  .rec-del { flex: 0 0 auto; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn:disabled:active { transform: none; }
+  @media (min-width: 780px) {
+    .inp, .ro-box { font-size: 14px; }
+    .save-title { font-size: 15px; }
+  }
+
   /* 데스크톱: 좌측 영상+도구+재생+녹화 / 우측 싱크+도움말 */
   @media (min-width: 780px) {
     :root { --gap: 10px; }
@@ -351,7 +493,7 @@
 <header>
   <div class="brand">
     <h1 aria-label="스윙 보이스 분석 스튜디오">스윙 스튜디오</h1>
-    <span class="ver">v2.1 · 아이폰 최적화</span>
+    <span class="ver">v2.2 · 시트 저장</span>
   </div>
   <div class="head-actions">
     <div class="mode-switch" id="modeSwitch" role="tablist" aria-label="모드 선택">
@@ -485,6 +627,95 @@
         <button class="btn small" id="anchorResetBtn" type="button">기준점 초기화</button>
       </div>
       <div class="status" id="offsetRead">정면·측면 영상을 둘 다 불러오면 오프셋을 맞출 수 있어요.</div>
+    </div>
+
+    <!-- ⑧ v2.2 분석 기록 저장 (구글 시트) -->
+    <div class="panel save-panel" id="savePanel">
+      <div class="save-head">
+        <h2 class="save-title">📊 분석 기록 저장 (구글 시트)</h2>
+        <span class="save-conn" id="svConnState">시트 연결 안 됨</span>
+      </div>
+      <div class="save-form">
+        <label class="field span2">
+          <span class="field-label">회원 이름</span>
+          <input class="inp" id="svName" type="text" list="svNameList" placeholder="예) 홍길동" autocomplete="off">
+        </label>
+        <datalist id="svNameList"></datalist>
+        <label class="field">
+          <span class="field-label">유형</span>
+          <select class="inp" id="svType">
+            <option value="비대면">비대면</option>
+            <option value="개인레슨">개인레슨</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">클럽</span>
+          <select class="inp" id="svClub">
+            <option value="드라이버">드라이버</option>
+            <option value="아이언">아이언</option>
+            <option value="우드·유틸">우드·유틸</option>
+            <option value="웨지">웨지</option>
+            <option value="퍼터">퍼터</option>
+          </select>
+        </label>
+        <label class="field span2">
+          <span class="field-label">핵심 문제 1개</span>
+          <input class="inp" id="svIssue" type="text" placeholder="예) 힙 밀림으로 탑핑·뒷땅" autocomplete="off">
+        </label>
+        <label class="field span2">
+          <span class="field-label">추천 드릴</span>
+          <input class="inp" id="svDrill" type="text" placeholder="예) 오른쪽 겨드랑이 장갑 끼우기" autocomplete="off">
+        </label>
+        <label class="field span2">
+          <span class="field-label">다음 목표 / 메모</span>
+          <textarea class="inp" id="svMemo" rows="2" placeholder="다음 레슨까지 목표나 메모"></textarea>
+        </label>
+      </div>
+
+      <div class="save-form sv-meta">
+        <div class="field">
+          <span class="field-label">날짜 (오늘 · KST)</span>
+          <span class="ro-box" id="svDate">—</span>
+        </div>
+        <div class="field">
+          <span class="field-label">촬영각도 (현재 모드)</span>
+          <span class="ro-box" id="svAngle">단일</span>
+        </div>
+        <label class="field">
+          <span class="field-label">영상길이(초)</span>
+          <input class="inp" id="svDur" type="number" inputmode="decimal" min="0" step="any" placeholder="녹화하면 자동 입력">
+        </label>
+        <div class="field">
+          <span class="field-label">영상파일명</span>
+          <span class="ro-box is-empty" id="svFile">녹화하면 자동 입력</span>
+        </div>
+      </div>
+
+      <button class="btn primary sv-save-btn" id="svSaveBtn" type="button">구글 시트에 저장</button>
+      <div class="rec-bar even sv-sub-actions">
+        <button class="btn" id="svCsvBtn" type="button">기록 CSV 저장</button>
+        <a class="btn" id="svOpenSheet" href="https://docs.google.com/spreadsheets/d/15SAjz4JcptHQD9NfFEtlX0p8qpUmiG-xGRtfQ3K6txo/edit" target="_blank" rel="noopener" style="text-decoration:none;">시트 열기</a>
+      </div>
+      <div class="status sv-status" id="svStatus">회원 이름을 적고 [구글 시트에 저장]을 누르면 폰에 먼저 백업돼요.</div>
+
+      <details class="conn-details" id="svConnDetails">
+        <summary>⚙️ 시트 연결 설정</summary>
+        <div class="conn-body">
+          <p class="note">Apps Script 웹 앱 주소(…/exec)를 붙여넣고 [URL 저장]을 누르면 [구글 시트에 저장]이 바로 시트로 전송해요. 아직 비어 있으면 폰에만 저장돼요.</p>
+          <input class="inp" id="svUrlInput" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <div class="rec-bar even">
+            <button class="btn" id="svUrlSaveBtn" type="button">URL 저장</button>
+            <button class="btn" id="svTestBtn" type="button">테스트 전송</button>
+          </div>
+          <div class="status" id="svConnStatus"></div>
+        </div>
+      </details>
+
+      <div class="recent-head">
+        <span class="recent-title">최근 저장 기록</span>
+        <button class="btn small" id="svResendBtn" type="button" disabled>재전송 (미전송 0건)</button>
+      </div>
+      <div class="recent-list" id="svList"></div>
     </div>
 
     <!-- ⑦ 하단 도움말 -->
@@ -1146,6 +1377,7 @@
     updateEmpty();
     updateCommonUI();
     updateSyncUI();
+    updateSaveMeta();
     updatePlayBtn();
     setStatus(compare
       ? '정면·측면 비교 모드예요. 두 영상을 불러오고, 각각 임팩트 프레임을 맞춘 뒤 [기준점 고정] → 함께 재생하세요.'
@@ -1204,6 +1436,12 @@
         outVid.src = outBlobUrl;
         downloadLink.href = outBlobUrl;
         downloadLink.download = `swing-coaching-${Date.now()}.${ext}`;
+        // v2.2: 마지막 녹화 시간·파일명을 분석 기록 저장 카드에 자동으로 채운다
+        const recSec = Math.max(1, Math.round((Date.now() - recStartMs) / 1000));
+        svDur.value = String(recSec);
+        svFile.textContent = downloadLink.download;
+        svFile.title = downloadLink.download;
+        svFile.classList.remove('is-empty');
         resultPanel.classList.remove('hidden');
         setStatus(`녹화 완료! (${(blob.size / 1024 / 1024).toFixed(1)}MB · ${ext.toUpperCase()}) 바로 재생하거나 저장하세요.`, 'ok');
         if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
@@ -1254,12 +1492,384 @@
     setStatus('현재 화면 PNG를 저장했어요.', 'ok');
   });
 
+  // ---------- v2.2: analysis record save (Google Sheets) ----------
+  const REC_KEY = 'swing_analysis_records_v1';
+  const URL_KEY = 'swing_sheets_webapp_url_v1';
+  const RECENT_CAP = 10;
+  const TEST_MEMBER = '연결 테스트';
+  const svName = document.getElementById('svName');
+  const svNameList = document.getElementById('svNameList');
+  const svType = document.getElementById('svType');
+  const svClub = document.getElementById('svClub');
+  const svIssue = document.getElementById('svIssue');
+  const svDrill = document.getElementById('svDrill');
+  const svMemo = document.getElementById('svMemo');
+  const svDate = document.getElementById('svDate');
+  const svAngle = document.getElementById('svAngle');
+  const svDur = document.getElementById('svDur');
+  const svFile = document.getElementById('svFile');
+  const svSaveBtn = document.getElementById('svSaveBtn');
+  const svCsvBtn = document.getElementById('svCsvBtn');
+  const svStatus = document.getElementById('svStatus');
+  const svConnState = document.getElementById('svConnState');
+  const svUrlInput = document.getElementById('svUrlInput');
+  const svUrlSaveBtn = document.getElementById('svUrlSaveBtn');
+  const svTestBtn = document.getElementById('svTestBtn');
+  const svConnStatus = document.getElementById('svConnStatus');
+  const svResendBtn = document.getElementById('svResendBtn');
+  const svList = document.getElementById('svList');
+
+  function kstNow() {
+    const k = new Date(Date.now() + 9 * 3600 * 1000);
+    const p = (n) => String(n).padStart(2, '0');
+    const date = k.getUTCFullYear() + '-' + p(k.getUTCMonth() + 1) + '-' + p(k.getUTCDate());
+    return { date: date, time: p(k.getUTCHours()) + ':' + p(k.getUTCMinutes()) };
+  }
+  function angleText() { return compare ? '정면·측면 비교' : '단일'; }
+
+  function setSaveStatus(msg, cls = '') {
+    svStatus.textContent = msg;
+    svStatus.className = 'status sv-status' + (cls ? ' ' + cls : '');
+  }
+  function setConnStatus(msg, cls = '') {
+    svConnStatus.textContent = msg;
+    svConnStatus.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function makeRecordId() {
+    return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+  function loadRecords() {
+    try {
+      const raw = localStorage.getItem(REC_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter((r) => r && typeof r === 'object') : [];
+    } catch (err) { return []; }
+  }
+  function saveRecords(records) {
+    try { localStorage.setItem(REC_KEY, JSON.stringify(records)); return true; }
+    catch (err) { return false; }
+  }
+  function loadWebAppUrl() {
+    try { return String(localStorage.getItem(URL_KEY) || '').trim(); }
+    catch (err) { return ''; }
+  }
+  function saveWebAppUrl(u) {
+    try { localStorage.setItem(URL_KEY, u); return true; }
+    catch (err) { return false; }
+  }
+  function normalizeWebAppUrl(raw) {
+    const u = String(raw || '').trim();
+    const m = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/(exec|dev)(\?[^\s]*)?$/.exec(u);
+    return m ? u : '';
+  }
+  function toDurNumber(v) {
+    const s = String(v === null || v === undefined ? '' : v).trim();
+    if (s === '') return '';
+    const n = Number(s);
+    return isFinite(n) && n >= 0 ? n : '';
+  }
+  // Apps Script로 보내는 payload — 필드명·순서를 apps-script.gs와 100% 맞춘다
+  function recordPayload(r) {
+    return {
+      date: String(r.date || ''),
+      memberName: String(r.memberName || ''),
+      lessonType: String(r.lessonType || ''),
+      club: String(r.club || ''),
+      angle: String(r.angle || ''),
+      issue: String(r.issue || ''),
+      drill: String(r.drill || ''),
+      memo: String(r.memo || ''),
+      durationSec: toDurNumber(r.durationSec),
+      fileName: String(r.fileName || ''),
+      registeredAt: String(r.registeredAt || ''),
+    };
+  }
+  // Google Apps Script 웹 앱은 CORS preflight(OPTIONS)를 막기 때문에 text/plain + JSON 문자열로 보낸다.
+  // mode:'no-cors'라 응답은 opaque(읽기 불가) — fetch가 reject 없이 끝나면 '전송 요청 완료'로만 안내한다.
+  function postToSheet(url, payload) {
+    return fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  function updateSaveMeta() {
+    svDate.textContent = kstNow().date;
+    svAngle.textContent = angleText();
+  }
+  function pendingCount(records) {
+    return records.filter((r) => r.status !== 'sent').length;
+  }
+  function updateResendBtn(records) {
+    const n = pendingCount(records || loadRecords());
+    svResendBtn.textContent = '재전송 (미전송 ' + n + '건)';
+    svResendBtn.disabled = n === 0;
+  }
+  function updateConnUI() {
+    const u = loadWebAppUrl();
+    svConnState.textContent = u ? '시트 연결됨' : '시트 연결 안 됨';
+    svConnState.classList.toggle('ok', !!u);
+  }
+  function updateNameList(records) {
+    const names = [];
+    for (let i = records.length - 1; i >= 0 && names.length < 20; i--) {
+      const n = String(records[i].memberName || '').trim();
+      if (n && names.indexOf(n) === -1) names.push(n);
+    }
+    svNameList.innerHTML = '';
+    for (const n of names) {
+      const o = document.createElement('option');
+      o.value = n;
+      svNameList.appendChild(o);
+    }
+  }
+  function renderRecords() {
+    const records = loadRecords();
+    const recent = records.slice(-RECENT_CAP).reverse();
+    svList.innerHTML = '';
+    if (!recent.length) {
+      const p = document.createElement('p');
+      p.className = 'note recent-empty';
+      p.textContent = '아직 저장한 분석 기록이 없어요. 위 칸을 채우고 [구글 시트에 저장]을 누르면 여기에 쌓여요.';
+      svList.appendChild(p);
+    }
+    for (const r of recent) {
+      const card = document.createElement('div');
+      card.className = 'rec-item';
+      card.dataset.id = String(r.id || '');
+      const body = document.createElement('div');
+      body.className = 'rec-body';
+      const top = document.createElement('div');
+      top.className = 'rec-top';
+      const nm = document.createElement('span');
+      nm.className = 'rec-name';
+      nm.textContent = r.memberName || '(이름 없음)';
+      const sent = r.status === 'sent';
+      const badge = document.createElement('span');
+      badge.className = 'rec-badge ' + (sent ? 'sent' : 'pending');
+      badge.textContent = sent ? '전송 요청됨' : '미전송';
+      badge.title = sent ? '시트로 전송 요청을 보냈어요 (반영 확인은 시트에서)' : '아직 시트로 보내지 않았어요';
+      const dt = document.createElement('span');
+      dt.className = 'rec-date';
+      dt.textContent = r.date || '';
+      top.append(nm, badge, dt);
+      const meta = document.createElement('div');
+      meta.className = 'rec-meta';
+      meta.textContent = [r.club, r.lessonType, r.angle].filter(Boolean).join(' · ') || '—';
+      const issue = document.createElement('div');
+      issue.className = 'rec-issue';
+      issue.textContent = r.issue ? r.issue : '(핵심 문제 비어 있음)';
+      body.append(top, meta, issue);
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn small rec-del';
+      del.dataset.del = String(r.id || '');
+      del.textContent = '삭제';
+      del.setAttribute('aria-label', (r.memberName || '기록') + ' 삭제');
+      card.append(body, del);
+      svList.appendChild(card);
+    }
+    updateNameList(records);
+    updateResendBtn(records);
+  }
+
+  svSaveBtn.addEventListener('click', async () => {
+    if (svSaveBtn.disabled) return;
+    const memberName = svName.value.trim();
+    if (!memberName) {
+      setSaveStatus('회원 이름을 입력해 주세요.', 'err');
+      svName.focus();
+      return;
+    }
+    updateSaveMeta();
+    const k = kstNow();
+    const payload = recordPayload({
+      date: k.date,
+      memberName: memberName,
+      lessonType: svType.value,
+      club: svClub.value,
+      angle: angleText(),
+      issue: svIssue.value,
+      drill: svDrill.value,
+      memo: svMemo.value,
+      durationSec: svDur.value,
+      fileName: svFile.classList.contains('is-empty') ? '' : svFile.textContent,
+      registeredAt: k.date + ' ' + k.time,
+    });
+    const rec = Object.assign({ id: makeRecordId() }, payload, { status: 'pending' });
+    const records = loadRecords();
+    records.push(rec);
+    // 항상 폰(localStorage)에 먼저 저장 — 시트 전송이 실패해도 기록은 남는다
+    if (!saveRecords(records)) {
+      setSaveStatus('폰 저장(localStorage)에 실패했어요. 브라우저 저장 공간을 확인해 주세요.', 'err');
+      return;
+    }
+    renderRecords();
+    const url = loadWebAppUrl();
+    if (!url) {
+      setSaveStatus('폰에 임시 저장됨 · 아래 시트 연결 후 전송 가능', '');
+      return;
+    }
+    svSaveBtn.disabled = true;
+    setSaveStatus('시트로 전송 중…');
+    try {
+      await postToSheet(url, recordPayload(rec));
+      const cur = loadRecords();
+      const hit = cur.find((x) => x.id === rec.id);
+      if (hit) { hit.status = 'sent'; saveRecords(cur); }
+      renderRecords();
+      setSaveStatus('시트 전송 요청 완료 (폰에도 백업됨)', 'ok');
+    } catch (err) {
+      renderRecords();
+      setSaveStatus('폰에는 저장됨 · 시트 전송 신호가 실패했어요. 연결 URL 확인 후 [재전송]을 눌러 주세요.', 'err');
+    } finally {
+      svSaveBtn.disabled = false;
+    }
+  });
+
+  svResendBtn.addEventListener('click', async () => {
+    if (svResendBtn.disabled) return;
+    const url = loadWebAppUrl();
+    if (!url) {
+      setSaveStatus('시트 연결 URL이 아직 없어요. [⚙️ 시트 연결 설정]에서 URL을 저장한 뒤 다시 눌러 주세요.', 'err');
+      return;
+    }
+    const pending = loadRecords().filter((r) => r.status !== 'sent');
+    if (!pending.length) {
+      setSaveStatus('미전송 기록이 없어요.', '');
+      return;
+    }
+    svResendBtn.disabled = true;
+    setSaveStatus('미전송 ' + pending.length + '건 시트로 전송 중…');
+    let okCount = 0, failCount = 0;
+    for (const r of pending) {
+      try {
+        await postToSheet(url, recordPayload(r));
+        const cur = loadRecords();
+        const hit = cur.find((x) => x.id === r.id);
+        if (hit) { hit.status = 'sent'; saveRecords(cur); }
+        okCount++;
+      } catch (err) { failCount++; }
+      renderRecords();
+    }
+    updateResendBtn();
+    if (failCount === 0) setSaveStatus('미전송 ' + okCount + '건 시트 전송 요청 완료 (폰에도 백업됨)', 'ok');
+    else setSaveStatus('미전송 ' + okCount + '건은 전송 요청 완료 · ' + failCount + '건은 실패했어요. 연결 URL을 확인해 주세요.', 'err');
+  });
+
+  const CSV_HEAD = ['날짜', '회원이름', '유형', '클럽', '촬영각도', '핵심문제', '추천드릴', '다음목표/메모', '영상길이(초)', '영상파일명', '등록시각', '전송상태'];
+  function csvCell(v) {
+    let s = (v === null || v === undefined) ? '' : String(v);
+    if (/[",\r\n]/.test(s) || /^\s|\s$/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  svCsvBtn.addEventListener('click', () => {
+    const records = loadRecords();
+    if (!records.length) {
+      setSaveStatus('저장된 기록이 없어 CSV로 만들 내용이 없어요.', 'err');
+      return;
+    }
+    const lines = [CSV_HEAD.map(csvCell).join(',')];
+    for (const r of records) {
+      lines.push([
+        r.date, r.memberName, r.lessonType, r.club, r.angle, r.issue, r.drill, r.memo, r.durationSec, r.fileName, r.registeredAt,
+        r.status === 'sent' ? '전송 요청됨' : '미전송',
+      ].map(csvCell).join(','));
+    }
+    // UTF-8 BOM 포함 → 엑셀·구글 시트에서 한글이 깨지지 않는다
+    const blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const k = kstNow();
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'swing-analysis-records-' + k.date.replace(/-/g, '') + '-' + k.time.replace(':', '') + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    setSaveStatus('로컬 저장 기록 ' + records.length + '건을 CSV로 내려받았어요.', 'ok');
+  });
+
+  svList.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-del]');
+    if (!b) return;
+    const id = b.dataset.del;
+    const records = loadRecords().filter((r) => r.id !== id);
+    saveRecords(records);
+    renderRecords();
+    setSaveStatus('선택한 기록을 폰 목록에서 삭제했어요. (이미 시트로 보낸 행은 시트에 그대로 남아요)', '');
+  });
+
+  svUrlSaveBtn.addEventListener('click', () => {
+    const raw = svUrlInput.value.trim();
+    if (!raw) {
+      saveWebAppUrl('');
+      svUrlInput.value = '';
+      updateConnUI();
+      setConnStatus('연결 URL을 비웠어요. 이제 기록은 폰에만 저장돼요.', '');
+      return;
+    }
+    const u = normalizeWebAppUrl(raw);
+    if (!u) {
+      setConnStatus('Apps Script 웹 앱 URL 형식이 아니에요. https://script.google.com/macros/s/…/exec 주소를 붙여넣어 주세요.', 'err');
+      return;
+    }
+    if (!saveWebAppUrl(u)) {
+      setConnStatus('URL 저장에 실패했어요. 브라우저 저장 공간을 확인해 주세요.', 'err');
+      return;
+    }
+    svUrlInput.value = u;
+    updateConnUI();
+    setConnStatus('시트 연결 URL을 저장했어요. [테스트 전송]으로 연결을 확인해 보세요.', 'ok');
+  });
+
+  svTestBtn.addEventListener('click', async () => {
+    if (svTestBtn.disabled) return;
+    const u = normalizeWebAppUrl(svUrlInput.value.trim()) || loadWebAppUrl();
+    if (!u) {
+      setConnStatus('먼저 Apps Script 웹 앱 URL을 붙여넣고 [URL 저장]을 눌러 주세요.', 'err');
+      return;
+    }
+    const k = kstNow();
+    const payload = recordPayload({
+      date: k.date,
+      memberName: TEST_MEMBER,
+      lessonType: '테스트',
+      club: '',
+      angle: angleText(),
+      issue: '시트 연결 테스트 전송',
+      drill: '',
+      memo: '테스트 행이 보이면 연결 성공! 이 행은 지워도 돼요.',
+      durationSec: '',
+      fileName: '',
+      registeredAt: k.date + ' ' + k.time,
+    });
+    svTestBtn.disabled = true;
+    setConnStatus('테스트 전송 중…');
+    try {
+      await postToSheet(u, payload);
+      setConnStatus('테스트 전송 요청 완료 · 구글 시트 [분석기록] 탭 맨 아래에 "' + TEST_MEMBER + '" 행이 새로 생겼는지 확인해 보세요. (확인 후 그 행은 지워도 돼요)', 'ok');
+    } catch (err) {
+      setConnStatus('테스트 전송 실패 · URL을 확인하거나 잠시 후 다시 시도해 주세요.', 'err');
+    } finally {
+      svTestBtn.disabled = false;
+    }
+  });
+
   // initial UI sync
   labelTexts();
   updateEmpty();
   updateCommonUI();
   updateSyncUI();
   updatePlayBtn();
+  // v2.2 save panel init
+  svUrlInput.value = loadWebAppUrl();
+  updateConnUI();
+  updateSaveMeta();
+  renderRecords();
 })();
 </script>
 </body>
