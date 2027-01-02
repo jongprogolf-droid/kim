@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>관리자 안내 · 스윙 자가진단 관리</title>
+<meta name="theme-color" content="#0F4C3A">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--bg:#F4F6F2;--surface:#fff;--surface-2:#EDF2EC;--ink:#13241E;--ink-2:#3D5049;--muted:#5C6E67;--line:#DCE4DD;--emerald:#0F4C3A;--emerald-deep:#0A3227;--emerald-soft:#E4EFEA;--lime:#C9F26B;--lime-soft:#EEF9D2;--gold-soft:#F7EEDB;--red:#B83A2B;--red-soft:#FBEAE6;--green:#1E7A4B;--green-soft:#E4F4EA}
+*{box-sizing:border-box}
+html{color-scheme:light;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;font-size:15.5px;line-height:1.62;letter-spacing:-.012em;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--emerald)}
+.wrap{max-width:680px;margin:0 auto;padding:18px 16px calc(50px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--emerald-deep)}
+.mark{width:32px;height:32px;border-radius:11px;background:var(--emerald);color:var(--lime);display:grid;place-items:center}
+.brand b{font-size:15px;font-weight:850}
+.brand small{display:block;font-size:10.5px;color:var(--muted);font-weight:600;line-height:1.1;margin-top:2px}
+.btn-back{font-size:12.5px;font-weight:800;color:var(--emerald);background:var(--emerald-soft);text-decoration:none;padding:9px 12px;border-radius:11px}
+.hero{background:linear-gradient(158deg,#115843,#0F4C3A 45%,#0A3227);color:#fff;border-radius:24px;padding:24px 20px;margin-bottom:14px;box-shadow:0 16px 36px rgba(10,50,39,.2)}
+.hero .pill{display:inline-block;font-size:11.5px;font-weight:800;color:#DDFA95;background:rgba(201,242,107,.15);border:1px solid rgba(201,242,107,.34);padding:5px 10px;border-radius:999px}
+.hero h1{margin:11px 0 5px;font-size:25px;font-weight:900;letter-spacing:-.04em;line-height:1.25}
+.hero p{margin:0;font-size:13.5px;color:rgba(255,255,255,.82);line-height:1.6}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px 16px;margin-bottom:12px;box-shadow:0 4px 16px rgba(15,76,58,.05)}
+.card h2{margin:0 0 4px;font-size:17.5px;font-weight:900;letter-spacing:-.03em;display:flex;align-items:center;gap:8px}
+.card h2 .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:9px;background:var(--emerald);color:var(--lime);font-size:12px;font-weight:900;flex:0 0 auto}
+.card h3{margin:16px 0 5px;font-size:14.5px;font-weight:850;letter-spacing:-.02em}
+.card p{margin:0 0 9px;font-size:13.8px;color:var(--ink-2)}
+.card p.lead{font-size:13.3px;color:var(--muted)}
+.card ul,.card ol{margin:6px 0 10px;padding-left:20px;font-size:13.8px;color:var(--ink-2)}
+.card li{margin-bottom:5px}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.9em;background:var(--surface-2);border-radius:6px;padding:1px 5px;color:var(--emerald-deep);word-break:break-all}
+pre{background:#13241E;color:#EAF2EC;border-radius:13px;padding:12px 13px;font-size:12px;line-height:1.55;overflow-x:auto;margin:8px 0 11px;white-space:pre;letter-spacing:0}
+pre code{background:transparent;color:inherit;padding:0}
+.note{background:var(--gold-soft);border:1px solid #EAD3A8;color:#6F5011;border-radius:12px;padding:10px 12px;font-size:12.6px;line-height:1.55;margin:9px 0 0}
+.note b{color:#5A400C}
+.okbox{background:var(--green-soft);border:1px solid #BBDDC7;color:#155A36;border-radius:12px;padding:10px 12px;font-size:12.6px;line-height:1.55;margin:9px 0 0}
+.okbox b{color:#0F4C3A}
+.tbl{width:100%;border-collapse:collapse;font-size:12.4px;margin:8px 0 10px;display:block;overflow-x:auto;white-space:nowrap}
+.tbl th,.tbl td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+.tbl th{background:var(--surface-2);font-weight:800;color:var(--emerald-deep)}
+.pillrow{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 4px}
+.pillrow span{font-size:11.5px;font-weight:750;background:var(--surface-2);color:var(--ink-2);border-radius:999px;padding:4px 9px}
+.pillrow span.g{background:var(--green-soft);color:var(--green)}
+.pillrow span.r{background:var(--red-soft);color:var(--red)}
+.kv{display:grid;grid-template-columns:128px 1fr;gap:5px 10px;font-size:13.2px;margin:8px 0 6px}
+.kv dt{font-weight:800;color:var(--emerald-deep)}
+.kv dd{margin:0;color:var(--ink-2)}
+details{border:1px solid var(--line);border-radius:14px;padding:0;margin:8px 0;background:#F9FBF8}
+details summary{cursor:pointer;padding:11px 13px;font-size:13.2px;font-weight:800;color:var(--emerald-deep);list-style:none;display:flex;justify-content:space-between;align-items:center}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+";font-size:16px;font-weight:800;color:var(--emerald)}
+details[open] summary::after{content:"−"}
+details .dbody{padding:0 13px 12px;font-size:13px;color:var(--ink-2)}
+.steps{counter-reset:st;list-style:none;padding:0;margin:8px 0 4px}
+.steps li{counter-increment:st;position:relative;padding-left:30px;margin-bottom:9px;font-size:13.7px;color:var(--ink-2)}
+.steps li::before{content:counter(st);position:absolute;left:0;top:1px;width:21px;height:21px;border-radius:7px;background:var(--emerald-soft);color:var(--emerald);font-size:11.5px;font-weight:900;display:grid;place-items:center}
+.foot{margin-top:18px;text-align:center;font-size:11.8px;color:var(--muted);line-height:1.65}
+.foot a{font-weight:750;text-decoration:none}
+@media (min-width:720px){.wrap{padding:26px 20px 60px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="./">
+      <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 21V3l11 4.5L7 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17.5" cy="18.5" r="2.2" fill="currentColor"/></svg></span>
+      <span><b>마성의 김프로</b><small>스윙 자가진단 · 관리자 안내</small></span>
+    </a>
+    <a class="btn-back" href="./">자가진단으로 →</a>
+  </div>
+
+  <div class="hero">
+    <span class="pill">관리자(프로) 전용 안내</span>
+    <h1>코드 없이 드릴·영상·사진 바꾸기</h1>
+    <p>자가진단 앱은 <b>화면(app.js)</b>과 <b>데이터(drills.json)</b>가 나뉘어 있습니다. 주차별 영상·드릴은 구글 시트(CSV)로, 단계별 사진·문구는 drills.json으로 바꿀 수 있습니다. 작업 뒤 GitHub에서 Commit하면 1~2분 안에 사이트에 반영됩니다.</p>
+  </div>
+
+  <section class="card">
+    <h2><span class="num">0</span>파일 구성 한눈에</h2>
+    <dl class="kv">
+      <dt><code>index.html</code></dt><dd>앱의 뼈대와 디자인(CSS)</dd>
+      <dt><code>app.js</code></dt><dd>진단 로직·결과 화면·카드/QR 생성. 맨 위에 <code>SHEET_CSV_URL</code> 설정이 있습니다.</dd>
+      <dt><code>visuals.js</code></dt><dd>6단계 A/B 비교에 쓰는 측면(DTL) 그림 12종 (사진을 넣으면 사진이 우선 표시)</dd>
+      <dt><code>drills.json</code></dt><dd>6단계 문항·보상형/구조형 문구·8주 커리큘럼·영상/드릴·가격/연락처 데이터</dd>
+      <dt><code>qrcode.min.js</code></dt><dd>연습장 QR 코드 생성 라이브러리 (수정 불필요)</dd>
+      <dt><code>admin-guide.html</code></dt><dd>이 안내 페이지</dd>
+    </dl>
+    <div class="note"><b>기존 스윙 보이스 분석 스튜디오(v2.2)는 그대로입니다.</b> 이 앱은 <code>/kim/check/</code> 폴더에만 있어 루트(<code>/kim/</code>) 파일은 건드리지 않습니다.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">1</span>구글 시트로 주차별 영상·드릴 바꾸기 (코드 X · 추천)</h2>
+    <p class="lead">주차별 유튜브 영상과 드릴을 구글 시트에서 추가·수정하는 방법입니다.</p>
+    <ol class="steps">
+      <li>새 구글 시트를 만들고 첫 행에 아래 <b>8개 열 제목</b>을 그대로 적습니다.</li>
+      <li>2행부터 한 줄에 영상 1개 또는 드릴 1개씩 적습니다. <code>주차</code>는 1~8 숫자, <code>종류</code>는 <code>영상</code> 또는 <code>드릴</code>입니다. 드릴의 <code>체크포인트</code>는 <code>|</code>(세로줄)로 구분합니다.</li>
+      <li>메뉴 <b>파일 → 공유 → 웹에 게시</b> → <b>전체 공개</b> → 형식 <b>CSV</b>로 선택 → <b>게시</b> → 나온 주소를 복사합니다.</li>
+      <li><code>app.js</code> 맨 위의 <code>const SHEET_CSV_URL = "";</code> 따옴표 안에 복사한 주소를 붙여넣고 Commit합니다. (오이시이에게 주소를 보내 주셔도 됩니다.)</li>
+      <li>사이트를 새로고침해 확인합니다. 시트에 적은 주차가 drills.json 내용을 덮어쓰고, 시트에 없는 주차는 기존 내용이 그대로 남습니다.</li>
+    </ol>
+    <h3>시트 열 제목과 예시</h3>
+    <table class="tbl">
+      <tr><th>주차</th><th>종류</th><th>제목</th><th>출처</th><th>한줄설명</th><th>하는법</th><th>체크포인트</th><th>유튜브링크</th></tr>
+      <tr><td>2</td><td>영상</td><td>백스윙 마스터 가이드</td><td>마성의 김프로</td><td></td><td></td><td></td><td>https://www.youtube.com/watch?v=bPbCXLjTtT8</td></tr>
+      <tr><td>2</td><td>드릴</td><td>배꼽 테이크백</td><td>장재근프로</td><td>몸통과 함께 클럽이 움직이는 감각</td><td>그립 끝을 배꼽에 붙이고 몸통과 함께 이동</td><td>버트가 배꼽에서 벗어나지 않는다|하프까지 삼각형 유지</td><td>https://www.youtube.com/watch?v=1UsrfII6qz8</td></tr>
+    </table>
+    <div class="note"><b>주의</b> 시트가 ‘웹에 게시(전체 공개)’가 아니거나 주소가 틀리면 앱이 자동으로 원래 <code>drills.json</code> 내용을 보여 줍니다. 링크는 <code>https://</code>로 시작해야 들어갑니다.</div>
+    <div class="okbox"><b>시트로 바꿀 수 없는 것</b> 6단계 A/B 문항·그림/사진·원인 문구·가격은 <code>drills.json</code>(또는 <code>app.js</code>)에서 바꿉니다. 아래 2~4번을 보세요.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span>6단계 A/B 그림을 실제 사진으로 바꾸기</h2>
+    <p>6단계는 <b>01 어드레스 · 02 백스윙(견갑) · 03 다운스윙(전환) · 04 하체·골반 · 05 임팩트·릴리즈 · 06 팔로우·피니시</b>입니다. 지금은 측면(DTL) 일러스트 12종이 들어 있고, 사진 주소를 넣으면 그 자리에 사진이 표시됩니다.</p>
+    <ol class="steps">
+      <li>사진 파일 2장(보상형 자세 · 구조형 자세)을 만듭니다. 세로형(4:5 정도)이 카드 안에 잘 맞습니다.</li>
+      <li>사진을 <code>check/photos/</code> 폴더에 넣고 GitHub에 올리거나, 어디든 인터넷에서 열리는 <code>https://</code> 주소를 준비합니다.</li>
+      <li><code>drills.json</code>의 <code>"stages"</code>에서 해당 단계를 찾아 <code>photoA</code> · <code>photoB</code>에 주소를 적습니다. Commit하면 반영됩니다.</li>
+    </ol>
+<pre><code>"id": "backswing", "no": "02", "name": "백스윙(견갑)",
+"photoA": "photos/02_backswing_comp.jpg",   ← options[0] = 보상형 자세 사진
+"photoB": "photos/02_backswing_struct.jpg"  ← options[1] = 구조형 자세 사진</code></pre>
+    <div class="note"><b>중요</b> 화면의 <b>A 타입 / B 타입</b> 순서는 열 때마다 무작위로 바뀝니다(블라인드 비교). <code>photoA</code>는 보상형 자세(options 첫 번째), <code>photoB</code>는 구조형 자세(options 두 번째)에 붙어 다니니, 사진과 자세가 바뀌지 않게 두 자리만 지켜 주세요. 특정 선택지에만 사진을 넣고 싶으면 그 선택지 안에 <code>"photo": "주소"</code>를 넣어도 됩니다.</div>
+    <details>
+      <summary>각 단계 문구·원인·해결 한 줄 수정 위치 보기</summary>
+      <div class="dbody">
+        <code>drills.json → "stages" → 각 단계 → "options"</code> 안에 있습니다.
+        <ul>
+          <li><code>title</code> : 결과 화면 ‘6단계 체크 결과’에 붙는 한 줄 자세 설명</li>
+          <li><code>desc</code> : 퀴즈에서 <b>설명 보기</b>를 눌렀을 때 나오는 설명</li>
+          <li><code>cause</code> : 결과·처방 카드의 굵은 한 줄 원인</li>
+          <li><code>detail</code> : ‘왜 이런 진단이 나왔나’ 문단에 들어가는 자세한 설명</li>
+          <li><code>fix</code> : 처방 카드의 <b>→ 해결 한 줄</b></li>
+          <li><code>type</code> : <code>compensation</code>(보상형) 또는 <code>structure</code>(구조형) — 바꾸지 마세요</li>
+          <li><code>lines</code> : 아래 DTL 4개 기준선 중 강조할 선 (<code>hips</code>, <code>plane</code>, <code>spine</code>, <code>hands</code>)</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span>드릴·8주 커리큘럼 직접 수정 (drills.json)</h2>
+    <p>GitHub에서 <code>check/drills.json</code>을 열고 오른쪽 위 <b>연필(Edit)</b> 아이콘 → 수정 → <b>Commit changes</b>를 누르면 1~2분 뒤 사이트에 반영됩니다.</p>
+    <h3>주로 바꾸는 곳</h3>
+    <table class="tbl">
+      <tr><th>항목</th><th>drills.json 안 위치</th><th>내용</th></tr>
+      <tr><td>8주 제목·원리</td><td><code>weeks[].title / subtitle / principle / rootCause / headline</code></td><td>주차별 이름과 결과 문구</td></tr>
+      <tr><td>주차별 영상</td><td><code>weeks[].videos[]</code></td><td><code>title, channel, url</code></td></tr>
+      <tr><td>주차별 드릴</td><td><code>weeks[].drills[]</code></td><td><code>name, by, summary, how, checks[], url, places[]</code></td></tr>
+      <tr><td>통과 기준·숙제</td><td><code>weeks[].pass[] / homework</code></td><td>드릴 카드 하단과 PDF에 표시</td></tr>
+      <tr><td>증상 빠른 진단</td><td><code>questions[]</code></td><td>5문항 선택지·<code>weights</code>(추천 주차 점수)·<code>cause</code></td></tr>
+      <tr><td>DTL 기준선 문구</td><td><code>lineGuides[]</code></td><td>①~④의 OK / NG 설명</td></tr>
+    </table>
+    <details>
+      <summary>드릴 1개 코드 예시 보기</summary>
+      <div class="dbody">
+<pre><code>{
+  "id": "w2-navel",
+  "name": "배꼽 테이크백",
+  "by": "장재근프로",
+  "summary": "손목이 먼저 돌지 않고 몸통과 함께 클럽이 움직이는 감각을 만듭니다.",
+  "how": "그립 끝(샤프트 버트)을 배꼽에 가볍게 붙이고, 손목이 먼저 말리지 않게 몸통과 함께 오른쪽으로 이동합니다.",
+  "checks": ["샤프트 버트가 배꼽에서 크게 벗어나지 않는다", "하프 스윙까지 양팔 삼각형이 유지된다"],
+  "url": "https://www.youtube.com/watch?v=1UsrfII6qz8",
+  "places": ["home", "range", "screen"]
+}</code></pre>
+        <ul>
+          <li><code>places</code> : 증상 빠른 진단에서 연습 장소(집·실외·스크린)에 맞는 드릴을 먼저 고를 때 씁니다.</li>
+          <li>JSON은 쉼표·따옴표를 정확히 지켜야 합니다. 마지막 항목 뒤 쉼표가 없어야 하고, 줄바꿈은 <code>\n</code> 대신 문장 안에 어절로 씁니다.</li>
+        </ul>
+      </div>
+    </details>
+    <div class="note"><b>실수 방지</b> 수정 전에 <code>drills.json</code> 내용을 통째로 복사해 메모장에 백업해 두시면, 문제가 생겼을 때 그대로 되돌릴 수 있습니다.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">4</span>진단 추천 로직은 이렇게 돕니다</h2>
+    <p><b>① 6단계 블라인드 A/B (기본 흐름)</b> — 6단계에서 고른 선택지가 <code>compensation</code>이면 ‘보상(섞임)’, <code>structure</code>이면 ‘구조’로 집계합니다. 보상형이 나온 단계들의 주차를 모아 추천 시작 주차와 처방 드릴 2~3개를 정합니다.</p>
+    <div class="pillrow"><span class="g">구조</span><span class="r">보상(섞임)</span><span>보상형 0곳 → 5주차부터 정밀 조정</span><span>보상형 4곳 이상 → 1주차부터 재정립</span></div>
+    <p><b>② 증상 빠른 진단 (보조 흐름)</b> — 5문항 선택지마다 <code>weights</code> 점수가 있고, 가장 많이 겹친 주차가 추천 시작 주차가 됩니다. <code>입문·100돌이</code>는 1주차부터 시작하도록 자동 보정됩니다.</p>
+    <p><b>③ 결과 카드 2장 · QR</b> — 결과 화면에서 1080×1350 PNG 2장(요약·교정 처방)을 만들고, 연습장·레슨실용 QR 포스터(1080×1350 PNG)도 저장할 수 있습니다. QR 주소는 <code>app.js</code>의 <code>CHECK_URL</code>입니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">5</span>가격 · 연락처 · 레슨 문의 문구 바꾸기</h2>
+    <p>가격과 연락처는 <code>drills.json</code>에 모여 있어 코드를 몰라도 고칠 수 있습니다.</p>
+    <dl class="kv">
+      <dt>오프라인</dt><dd><code>offers.offline.priceLine / priceSub / priceTotal / badge / inquiryLabel</code></dd>
+      <dt>비대면</dt><dd><code>offers.remote.priceOld / priceMain / badge / url / cta</code></dd>
+      <dt>연락처</dt><dd><code>contact.phone / phoneHref / youtube / youtubeLabel</code></dd>
+      <dt>진단 위 상단</dt><dd><code>brand.pro / name / philosophy / philosophyNote</code></dd>
+    </dl>
+    <p style="margin-top:8px">결과 화면의 ‘특히 헷갈리는 단계를 고르고 바로 문의하세요’ 문구는 <code>app.js</code>의 <code>selectInquiryStage()</code> 안에 있습니다. 현재 문구:</p>
+<pre><code>프로님, 자가진단에서 [02 백스윙(견갑)] 단계가 헷갈려서 문의드립니다!
+내 결과는 구조형 4 · 보상형 2 나왔어요.</code></pre>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">6</span>수정 후 꼭 확인할 것</h2>
+    <ul>
+      <li>사이트 주소: <code>https://jongprogolf-droid.github.io/kim/check/</code> — 새로고침(캐시 새로고침)해서 홈·6단계·결과가 정상으로 뜨는지</li>
+      <li>6단계를 끝까지 눌러 결과 카드 2장 미리보기와 PDF 저장이 되는지</li>
+      <li>기존 스튜디오 <code>https://jongprogolf-droid.github.io/kim/</code> 가 그대로 열리는지</li>
+      <li>시트 CSV를 연결했다면, 시트에 새 행을 넣은 주차의 결과 화면에 영상·드릴이 바뀌어 나오는지</li>
+    </ul>
+  </section>
+
+  <p class="foot">
+    마성의 김프로 · 김종현 프로 · <a href="./">자가진단으로 돌아가기</a> · <a href="../">스윙 보이스 스튜디오</a><br>
+    이 페이지는 프로(관리자)용 안내입니다. 비밀번호·결제 정보 등 민감한 정보는 넣지 않았습니다.
+  </p>
+</div>
+</body>
+</html>
