@@ -390,7 +390,7 @@
               var r = img[idx], g = img[idx + 1], b = img[idx + 2];
               var luma = 0.299 * r + 0.587 * g + 0.114 * b;
               var ch = Math.max(r, g, b) - Math.min(r, g, b);
-              if (luma > 178 && ch < 62) mask[yy * bw + xx] = 1;
+              if (luma > 185 && ch < 95) mask[yy * bw + xx] = 1;
             }
           }
           var seen = new Uint8Array(bw * bh), comps = [];
@@ -551,7 +551,7 @@
       var v = signedFrom(shaftL, nShaft, wp);
       if (v > shaftMax) { shaftMax = v; shaftAt = f.t; }
     }
-    var thS = 0.40 * L;
+    var thS = 0.45 * L;
     if (shaftMax > thS) cands.push({ key: 'shaft', sev: shaftMax / thS, at: shaftAt });
 
     // ② 어깨 라인 — backswing top above / far below the shoulder line
