@@ -75,12 +75,19 @@
     userAdjusted: false,
     scrubbing: false,
     legendOpen: true,
-    poseReady: false
+    poseReady: false,
+    poseDelegate: '',
+    progress: null,
+    mutedBefore: null,
+    analysisId: 0
   };
 
   var els = {};
   var LINE_KEYS = ['shaft', 'shoulder', 'hip'];
-  var MODEL_WAIT_MS = 3000;
+  var MODEL_WAIT_MS = 6000;      // MediaPipe CDN / model ceiling — never block the user longer than this
+  var ANALYSIS_CEIL_MS = 12000;  // hard ceiling for the whole pose analysis (the spinner always ends by then)
+  var SEEK_TIMEOUT_MS = 1500;    // iOS WKWebView can drop `seeked` — race every seek
+  var GPU_INIT_WAIT_MS = 3000;   // non-iOS: GPU delegate gets 3 s before we fall back to CPU
   var POSE_VERSION = '0.10.14';
   var POSE_BUNDLE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + POSE_VERSION + '/vision_bundle.mjs';
   var POSE_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + POSE_VERSION + '/wasm';
@@ -102,6 +109,25 @@
   /* ───────────────── MediaPipe Pose Landmarker (loaded on demand) ───────────────── */
   var posePromise = null;
   var landmarker = null;
+
+  function isIOS() {
+    var ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/i.test(ua)) return true;
+    if (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1) return true; // iPadOS 13+ desktop UA
+    return false;
+  }
+  function isMobileLike() {
+    return isIOS() || /Android|Mobile/i.test(navigator.userAgent || '');
+  }
+  function preferCPUDelegate() {
+    // iOS Safari / WKWebView (esp. Low Power Mode): the WebGL2 GPU delegate can hang silently without
+    // rejecting — go straight to CPU there. Safari/WebKit without Chrome is treated the same way.
+    if (isIOS()) return true;
+    var ua = navigator.userAgent || '';
+    if (/AppleWebKit/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Android/i.test(ua)) return true;
+    return false;
+  }
+
   function loadPose() {
     if (posePromise) return posePromise;
     posePromise = (function () {
@@ -118,12 +144,34 @@
             };
           };
           var make = function (delegate) { return V.PoseLandmarker.createFromOptions(fileset, opts(delegate)); };
-          return make('GPU').catch(function () { return make('CPU'); });
+          var cpu = function (why) {
+            return make('CPU').then(function (lm) { S.poseDelegate = 'CPU'; console.info('[pose] delegate CPU (' + why + ')'); return lm; });
+          };
+          if (preferCPUDelegate()) return cpu('ios/safari');
+          // Non-iOS: try GPU, but never wait on it forever — if it hangs we give up after 3 s and use CPU.
+          var gpu = make('GPU');
+          var timed = new Promise(function (resolve) {
+            var done = false;
+            function fin(v) { if (done) return; done = true; resolve(v); }
+            gpu.then(function (lm) { fin(lm); }, function (err) { console.warn('[pose] GPU delegate failed:', err); fin(null); });
+            setTimeout(function () {
+              if (done) return;
+              fin(null);
+              // late GPU init after we already moved on → dispose it, never reject unhandled
+              gpu.then(function (lm) { try { if (lm && lm.close) lm.close(); } catch (e) {} }, function () {});
+            }, GPU_INIT_WAIT_MS);
+          });
+          return timed.then(function (lm) {
+            if (lm) { S.poseDelegate = 'GPU'; return lm; }
+            return cpu('gpu-timeout-or-fail');
+          });
         });
       }).then(function (lm) {
+        if (!lm) throw new Error('landmarker-unavailable');
         landmarker = lm; S.poseReady = true; return lm;
       }).catch(function (err) {
         console.warn('[pose] unavailable:', err);
+        posePromise = null; // allow a later upload to retry
         return null;
       });
       return p;
@@ -131,11 +179,12 @@
     return posePromise;
   }
   function waitPose(ms) {
+    if (landmarker) return Promise.resolve(landmarker);
     return new Promise(function (resolve) {
       var done = false;
       function fin(v) { if (done) return; done = true; resolve(v); }
-      loadPose().then(function (lm) { fin(lm); });
-      setTimeout(function () { fin(null); }, ms);
+      try { loadPose().then(function (lm) { fin(lm); }, function () { fin(null); }); } catch (e) { fin(null); }
+      setTimeout(function () { fin(null); }, Math.max(0, ms));
     });
   }
 
@@ -153,23 +202,26 @@
   var scratch = document.createElement('canvas');
   var sctx = scratch.getContext('2d', { alpha: false });
 
-  function seekTo(video, t) {
+  // Race every seek with a timeout: iOS WKWebView frequently drops `seeked` or stalls until played.
+  function seekTo(video, t, timeoutMs) {
     return new Promise(function (resolve) {
       var done = false;
       function fin() {
         if (done) return; done = true;
-        video.removeEventListener('seeked', fin);
+        video.removeEventListener('seeked', onSeeked);
         clearTimeout(to);
         resolve();
       }
-      var to = setTimeout(fin, 1200);
-      video.addEventListener('seeked', fin);
+      function onSeeked() { fin(); }
+      var to = setTimeout(fin, Math.max(50, timeoutMs || SEEK_TIMEOUT_MS));
+      video.addEventListener('seeked', onSeeked);
       try { video.currentTime = t; } catch (e) { fin(); }
     }).then(function () {
+      // one short beat so drawImage sees the decoded frame — capped, never awaited forever
       return new Promise(function (resolve) {
         var settled = false;
         function fin() { if (settled) return; settled = true; resolve(); }
-        setTimeout(fin, 90);
+        setTimeout(fin, 120);
         try {
           if (typeof video.requestVideoFrameCallback === 'function') video.requestVideoFrameCallback(function () { fin(); });
           else requestAnimationFrame(function () { fin(); });
@@ -178,16 +230,21 @@
     });
   }
 
-  function makeProbe(url) {
-    var v = document.createElement('video');
-    v.muted = true;
-    v.defaultMuted = true;
-    v.playsInline = true;
-    v.preload = 'auto';
-    v.style.cssText = 'position:fixed;left:-8px;top:-8px;width:4px;height:4px;opacity:0;pointer-events:none';
-    v.src = url;
-    document.body.appendChild(v);
-    return v;
+  // iOS WKWebView can refuse to decode frames for seeks on a video that has never played.
+  // A silent muted play→pause prime makes the following seek + drawImage reliable (bounded to 350 ms).
+  function primeVideoForSeek(v) {
+    return new Promise(function (resolve) {
+      if (!isIOS() || !v || v.readyState < 2) return resolve();
+      var done = false;
+      function fin() { if (done) return; done = true; clearTimeout(to); try { v.pause(); } catch (e) {} resolve(); }
+      var to = setTimeout(fin, 350);
+      try {
+        var p = v.play();
+        if (p && p.then) p.then(function () {}, function () { fin(); });
+        if (typeof v.requestVideoFrameCallback === 'function') v.requestVideoFrameCallback(function () { fin(); });
+        else setTimeout(fin, 60);
+      } catch (e) { fin(); }
+    });
   }
 
   function rawFrame(fr, vw, vh) {
@@ -245,52 +302,62 @@
   }
   function handAt(f) { return f.h || handPoint(f); }
 
-  function samplePose(url, dur, vw, vh, lm, token) {
-    return new Promise(function (resolve, reject) {
-      if (!dur || dur <= 0) return resolve(null);
-      var probe = makeProbe(url);
-      var cleaned = false;
-      function cleanup() {
-        if (cleaned) return; cleaned = true;
-        try { probe.removeAttribute('src'); probe.load(); } catch (e) {}
-        if (probe.parentNode) probe.parentNode.removeChild(probe);
+  // Sample pose frames straight from the visible main <video> (already decoded after load — no hidden probe
+  // video, which iOS WKWebView often fails to decode/seek). Every step is bounded; on abort/timeout it
+  // resolves with the frames collected so far so the caller can still land on a result.
+  function samplePose(lm, run) {
+    return new Promise(function (resolve) {
+      var v = els.video;
+      if (!S.dur || S.dur <= 0) return resolve([]);
+      var mobile = isMobileLike();
+      var n = mobile ? clamp(Math.round(S.dur * 5), 12, 16) : clamp(Math.round(S.dur * 6.5), 12, 32);
+      var maxDim = mobile ? 384 : 448;
+      var sc = Math.min(1, maxDim / Math.max(S.vw, S.vh));
+      scratch.width = Math.max(2, Math.round(S.vw * sc));
+      scratch.height = Math.max(2, Math.round(S.vh * sc));
+      var out = [];
+      var i = 0;
+      var done = false;
+      function finish() {
+        if (done) return; done = true;
+        run.abortSample = null;
+        resolve(out);
       }
-      function ready() {
-        return new Promise(function (res, rej) {
-          if (probe.readyState >= 2) return res();
-          var to = setTimeout(function () { res(); }, 4000);
-          probe.addEventListener('loadeddata', function () { clearTimeout(to); res(); }, { once: true });
-          probe.addEventListener('error', function () { clearTimeout(to); rej(new Error('probe-load')); }, { once: true });
-        });
+      run.abortSample = finish;
+      function cancelled() {
+        return run.timedOut || Date.now() >= run.deadline || run.id !== S.analysisId || S.mode === 'home' || S.adjust || S.userAdjusted;
       }
-      ready().then(function () {
-        var n = clamp(Math.round(dur * 6.5), 12, 32);
-        var maxDim = 448;
-        var sc = Math.min(1, maxDim / Math.max(vw, vh));
-        scratch.width = Math.max(2, Math.round(vw * sc));
-        scratch.height = Math.max(2, Math.round(vh * sc));
-        var out = [];
-        var i = 0;
-        function step() {
-          if (token !== S.token) { cleanup(); return resolve(null); }
-          if (i >= n) { cleanup(); return resolve(out); }
-          var t = (n === 1) ? dur * 0.02 : (0.02 + (dur - 0.06) * (i / (n - 1)));
-          t = clamp(t, 0.01, Math.max(0.01, dur - 0.02));
-          seekTo(probe, t).then(function () {
-            if (token !== S.token) { cleanup(); return resolve(null); }
-            var fr = { t: t, lm: null };
-            try {
-              sctx.drawImage(probe, 0, 0, scratch.width, scratch.height);
+      function step() {
+        if (done) return;
+        if (cancelled()) return finish();
+        if (i >= n) return finish();
+        var t = (n === 1) ? S.dur * 0.02 : (0.02 + (S.dur - 0.06) * (i / (n - 1)));
+        t = clamp(t, 0.01, Math.max(0.01, S.dur - 0.02));
+        S.progress = { done: i, total: n };
+        renderStatus();
+        var remain = Math.max(120, Math.min(SEEK_TIMEOUT_MS, run.deadline - Date.now()));
+        seekTo(v, t, remain).then(function () {
+          if (done) return;
+          if (cancelled()) return finish();
+          var fr = { t: t, lm: null };
+          try {
+            if (v.readyState >= 2 && v.videoWidth) {
+              sctx.drawImage(v, 0, 0, scratch.width, scratch.height);
               var res = lm.detect(scratch);
               if (res && res.landmarks && res.landmarks.length) fr.lm = res.landmarks[0];
-            } catch (e) { fr.lm = null; }
-            out.push(rawFrame(fr, vw, vh));
-            i++;
-            setTimeout(step, 0);
-          });
-        }
+            }
+          } catch (e) { fr.lm = null; }
+          out.push(rawFrame(fr, S.vw, S.vh));
+          i++;
+          S.progress = { done: i, total: n };
+          renderStatus();
+          setTimeout(step, 0);
+        });
+      }
+      primeVideoForSeek(v).then(function () {
+        if (done) return;
         step();
-      }).catch(function (err) { cleanup(); reject(err); });
+      });
     });
   }
 
@@ -364,12 +431,12 @@
 
   // 공(또는 클럽 헤드) 찾기: 어드레스 프레임의 바닥 근처에서 밝고 하얀 덩어리를 찾는다.
   // 못 찾으면 null → 샤프트 라인은 기본 기울기로 그린다.
-  function detectBall(t, vw, vh, Wpx, groundY, L, u) {
+  function detectBall(t, vw, vh, Wpx, groundY, L, u, budgetMs) {
     return new Promise(function (resolve) {
       var v = els.video;
       var settled = false;
       function fin(pt) { if (settled) return; settled = true; resolve(pt); }
-      var guard = setTimeout(function () { fin(null); }, 1400);
+      var guard = setTimeout(function () { fin(null); }, Math.max(200, budgetMs || 1400));
       function scan() {
         try {
           var w = 240, h = Math.max(2, Math.round(240 * vh / vw));
@@ -583,56 +650,124 @@
   }
 
   /* ───────────────── run automatic analysis ───────────────── */
-  async function runAuto(lm, token) {
-    try {
-      await runAutoInner(lm, token);
-    } catch (err) {
-      console.warn('[analyze] failed:', err);
-      if (token === S.token && S.mode !== 'home') toFallback();
+  // One analysis at a time. `run` carries an id, a hard deadline and an abort hook for the frame sampler.
+  var ANALYSIS = null;
+
+  function cancelAnalysis() {
+    S.analysisId = (S.analysisId || 0) + 1;
+    if (ANALYSIS && ANALYSIS.abortSample) {
+      try { ANALYSIS.abortSample(); } catch (e) {}
     }
+    ANALYSIS = null;
+    S.progress = null;
   }
 
-  async function runAutoInner(lm, token) {
-    S.mode = 'loading';
-    render();
-    var frames = null;
-    try { frames = await samplePose(S.url, S.dur, S.vw, S.vh, lm, token); } catch (e) { console.warn('[sample]', e); }
-    if (token !== S.token) return;
-    if (!frames || !frames.length) { toFallback('nobody'); return; }
-    S.frames = frames;
-    S.handSide = chooseHand(frames);
-    smoothHands(frames);
-    var kf = pickKeys(frames);
-    if (!kf) { toFallback(frames.filter(function (f) { return f.ok; }).length >= 4 ? 'noswing' : 'nobody'); return; }
-    S.keyFrames = kf;
-    S.keys = { address: kf.address.t, top: kf.top.t, impact: kf.impact.t };
-    var vw = S.vw, vh = S.vh;
-    var W0 = handAt(kf.address);
-    var groundY = clamp(Math.max(kf.address.p.la.y, kf.address.p.ra.y, kf.address.p.lf.y, kf.address.p.rf.y), 0, vh * 0.985);
-    var ball = null;
-    try { ball = await detectBall(kf.address.t, vw, vh, W0, groundY, kf.L, kf.u); } catch (e) { ball = null; }
-    if (token !== S.token) return;
-    S.ball = ball;
-    S.lines = buildLines(kf.address, vw, vh, ball);
-    if (frontalRatio(kf.address) > 0.7) {
-      S.mode = 'front';
-      S.findings = [];
-      render();
-      return;
+  function okCount(frames) {
+    var c = 0;
+    for (var i = 0; i < (frames || []).length; i++) if (frames[i] && frames[i].ok) c++;
+    return c;
+  }
+
+  function beginAnalysis(token, startAt) {
+    cancelAnalysis();
+    var id = ++S.analysisId;
+    var run = { id: id, token: token, deadline: startAt + ANALYSIS_CEIL_MS, timedOut: false, abortSample: null };
+    ANALYSIS = run;
+
+    function alive() {
+      return id === S.analysisId && token === S.token && S.mode !== 'home' && !S.adjust && !S.userAdjusted;
     }
-    S.findings = evaluate();
-    S.mode = 'auto';
-    render();
-    jumpToFinding(S.findings.length ? S.findings[0].at : S.keys.top);
+
+    // Hard ceiling for the WHOLE analysis: cancels the spinner even if a seek or detect stalls.
+    var ceilTimer = setTimeout(function () {
+      if (!alive() || ANALYSIS !== run) return;
+      run.timedOut = true;
+      if (run.abortSample) { try { run.abortSample(); } catch (e) {} }
+    }, Math.max(0, run.deadline - Date.now()));
+
+    (async function () {
+      var mutedSet = false;
+      try {
+        // ① show state: the 3 lines are already visible from loadedmetadata (defaultLines)
+        S.mode = 'loading';
+        S.progress = null;
+        if (!S.lines) S.lines = defaultLines();
+        render();
+
+        // ② MediaPipe CDN / model — capped at 6 s and never past the analysis ceiling; late loads are ignored
+        var modelWait = Math.max(0, Math.min(MODEL_WAIT_MS, run.deadline - Date.now()));
+        var lm = await waitPose(modelWait);
+        if (!alive() || token !== S.token) return;
+        if (!lm) { toFallback('model'); return; }
+
+        // ③ silent analysis seeks: mute the main video while we scrub it, restore sound state afterwards
+        var v = els.video;
+        pauseVideo();
+        S.mutedBefore = v.muted;
+        v.muted = true;
+        mutedSet = true;
+
+        var frames = await samplePose(lm, run);
+        if (!alive() || token !== S.token) return;
+        if (!frames || !frames.length) { toFallback('nobody'); return; }
+
+        S.frames = frames;
+        S.handSide = chooseHand(frames);
+        smoothHands(frames);
+        var kf = pickKeys(frames);
+        if (!kf) { toFallback(okCount(frames) >= 4 ? 'noswing' : 'nobody'); return; }
+
+        S.keyFrames = kf;
+        S.keys = { address: kf.address.t, top: kf.top.t, impact: kf.impact.t };
+        var vw = S.vw, vh = S.vh;
+        var W0 = handAt(kf.address);
+        var groundY = clamp(Math.max(kf.address.p.la.y, kf.address.p.ra.y, kf.address.p.lf.y, kf.address.p.rf.y), 0, vh * 0.985);
+
+        // ④ ball: bounded by whatever is left of the 12 s budget
+        var ball = null;
+        var remain = run.deadline - Date.now();
+        if (!run.timedOut && remain > 400) {
+          try { ball = await detectBall(kf.address.t, vw, vh, W0, groundY, kf.L, kf.u, Math.min(1400, remain - 100)); } catch (e) { ball = null; }
+        }
+        if (!alive() || token !== S.token) return;
+
+        S.ball = ball;
+        S.lines = buildLines(kf.address, vw, vh, ball);
+        if (frontalRatio(kf.address) > 0.7) {
+          S.mode = 'front';
+          S.findings = [];
+          render();
+          return;
+        }
+        S.findings = evaluate();
+        S.mode = 'auto';
+        render();
+        jumpToFinding(S.findings.length ? S.findings[0].at : S.keys.top);
+      } catch (err) {
+        console.warn('[analyze] failed:', err);
+        if (alive() && token === S.token) toFallback();
+      } finally {
+        clearTimeout(ceilTimer);
+        if (mutedSet) {
+          try { els.video.muted = !!S.mutedBefore; } catch (e) {}
+          S.mutedBefore = null;
+        }
+        if (ANALYSIS === run) ANALYSIS = null;
+      }
+    })();
   }
 
   function toFallback(reason) {
     S.mode = 'fallback';
+    S.progress = null;
     if (reason) S.fbReason = reason;
     if (!S.lines) S.lines = defaultLines();
     if (!S.keys) S.keys = defaultKeys();
     S.findings = [];
     render();
+    if (S.dur) {
+      try { els.video.currentTime = clamp(S.keys.address, 0, Math.max(0, S.dur - 0.03)); } catch (e) {}
+    }
   }
 
   /* ───────────────── UI rendering ───────────────── */
@@ -644,15 +779,17 @@
     return [];
   }
 
-  function render() {
+  function renderStatus() {
     var mode = S.mode;
-    var fs = (mode === 'auto' || mode === 'front' || mode === 'fallback') ? activeFindings() : [];
-    S.active = fs;
-
-    // status line
     var stText = '', spin = false;
-    if (mode === 'loading') { stText = '선을 그리고 있어요'; spin = true; }
-    else if (mode === 'error') { stText = S.errMsg || '영상을 열지 못했어요. 다른 영상을 올려 주세요.'; }
+    if (mode === 'loading') {
+      stText = '자세 찾는 중…';
+      var p = S.progress;
+      if (p && p.total) stText += ' (' + Math.max(1, Math.min(p.done || 1, p.total)) + '/' + p.total + ')';
+      spin = true;
+    } else if (mode === 'error') {
+      stText = S.errMsg || '영상을 열지 못했어요. 다른 영상을 올려 주세요.';
+    }
     if (stText) {
       els.status.hidden = false;
       els.statusText.textContent = stText;
@@ -660,6 +797,15 @@
     } else {
       els.status.hidden = true;
     }
+  }
+
+  function render() {
+    var mode = S.mode;
+    var fs = (mode === 'auto' || mode === 'front' || mode === 'fallback') ? activeFindings() : [];
+    S.active = fs;
+
+    // status line (spinner + live progress while analyzing)
+    renderStatus();
 
     // strip
     els.strip.innerHTML = '';
@@ -700,7 +846,11 @@
         ? '<b>정면에서 찍은 영상이에요.</b> 선 판정은 옆·뒤 영상에서 제일 정확해요. 영상에서 보이는 걸 골라 주세요 (최대 2개)'
         : (S.fbReason === 'noswing'
           ? '<b>스윙이 시작부터 끝까지 한 번에 담긴 영상이 제일 잘 맞아요.</b> 이 영상은 자동 판정이 어려워 선을 기본 위치에 뒀어요. 선 조정으로 맞추거나, 보이는 걸 골라 주세요 (최대 2개)'
-          : '<b>이 영상은 자동으로 몸을 못 찾았어요.</b> 선을 기본 위치에 그려 뒀어요. 선 조정으로 맞추거나, 보이는 걸 골라 주세요 (최대 2개)');
+          : (S.fbReason === 'model'
+            ? '<b>자동 분석을 불러오지 못했어요.</b> 선을 기본 위치에 그려 뒀어요. 선 조정으로 맞추거나, 보이는 걸 골라 주세요 (최대 2개)'
+            : (S.fbReason === 'manual'
+              ? '<b>선을 직접 맞춰 보세요.</b> 손잡이를 끌어 선을 옮기거나, 보이는 걸 골라 주세요 (최대 2개)'
+              : '<b>이 영상은 자동으로 몸을 못 찾았어요.</b> 선을 기본 위치에 그려 뒀어요. 선 조정으로 맞추거나, 보이는 걸 골라 주세요 (최대 2개)')));
       var btns = els.fbOpts.querySelectorAll('.fb-opt');
       for (var i = 0; i < btns.length; i++) {
         btns[i].setAttribute('aria-pressed', S.selected.indexOf(btns[i].dataset.finding) >= 0 ? 'true' : 'false');
@@ -717,9 +867,10 @@
       els.drillBtn.removeAttribute('href');
     }
 
-    // adjust button availability
-    els.adjustBtn.hidden = !(S.lines && (mode === 'auto' || mode === 'front' || mode === 'fallback'));
-    if (mode === 'loading' || mode === 'error') { els.adjustBar.hidden = true; els.adjustBtn.hidden = true; }
+    // adjust button availability — usable as soon as lines exist, even while still analyzing
+    var canAdjust = !!(S.lines && S.dur && mode !== 'error' && mode !== 'home');
+    els.adjustBtn.hidden = !canAdjust || S.adjust;
+    els.adjustBar.hidden = !S.adjust;
     // legend
     els.legend.hidden = !S.legendOpen;
     els.legendMini.hidden = S.legendOpen;
@@ -859,6 +1010,8 @@
   function pauseVideo() { try { els.video.pause(); } catch (e) {} }
   function togglePlay() {
     if (S.adjust) return;
+    // tapping play while the pose search runs: stop waiting and let the video play with the 3 lines
+    if (S.mode === 'loading') { cancelAnalysis(); toFallback('manual'); }
     var v = els.video;
     if (v.paused || v.ended) {
       if (v.ended) { try { v.currentTime = 0; } catch (e) {} }
@@ -886,6 +1039,8 @@
   /* ───────────────── adjust mode ───────────────── */
   function enterAdjust() {
     if (!S.lines) return;
+    // manual adjustment while still analyzing → stop the analysis, keep the 3 lines and let the user drag
+    if (S.mode === 'loading') { cancelAnalysis(); toFallback('manual'); }
     S.adjust = true; S.drag = null; S.dragMoved = false;
     pauseVideo();
     if (S.keys) { try { els.video.currentTime = clamp(S.keys.address, 0, Math.max(0, S.dur - 0.03)); } catch (e) {} }
@@ -951,6 +1106,7 @@
   /* ───────────────── upload / views ───────────────── */
   function showView() { els.home.hidden = true; els.view.hidden = false; }
   function showHome() {
+    cancelAnalysis();
     S.token++;
     pauseVideo();
     try { els.video.removeAttribute('src'); els.video.load(); } catch (e) {}
@@ -963,7 +1119,7 @@
     S.lines = null; S.keys = null; S.keyFrames = null; S.frames = null;
     S.findings = []; S.selected = []; S.active = []; S.handSide = ''; S.metrics = null; S.ball = null; S.errMsg = ''; S.fbReason = '';
     S.adjust = false; S.drag = null; S.dragMoved = false; S.userAdjusted = false;
-    S.mode = 'loading'; S.errMsg = '';
+    S.mode = 'loading'; S.errMsg = ''; S.progress = null;
     els.stage.classList.remove('adjusting', 'playing');
     els.adjustBar.hidden = true; els.adjustBtn.hidden = true;
     els.playBtn.hidden = false;
@@ -975,6 +1131,7 @@
   function startWithFile(file) {
     if (!file) return;
     var token = ++S.token;
+    cancelAnalysis();
     if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) {} }
     objUrl = URL.createObjectURL(file);
     S.url = objUrl;
@@ -989,13 +1146,14 @@
       var settled = false;
       function fin(ok) {
         if (settled) return; settled = true;
-        v.removeEventListener('loadedmetadata', on); v.removeEventListener('error', onErr);
+        v.removeEventListener('loadedmetadata', on); v.removeEventListener('loadeddata', on); v.removeEventListener('error', onErr);
         clearTimeout(to); resolve(ok);
       }
       function on() { fin(true); }
       function onErr() { fin(false); }
       var to = setTimeout(function () { fin(v.videoWidth > 0); }, 7000);
       v.addEventListener('loadedmetadata', on);
+      v.addEventListener('loadeddata', on);
       v.addEventListener('error', onErr);
     }).then(function (ok) {
       if (token !== S.token) return;
@@ -1007,20 +1165,14 @@
       }
       S.vw = v.videoWidth; S.vh = v.videoHeight; S.dur = v.duration;
       S.keys = defaultKeys();
+      // ① sensible 3 lines IMMEDIATELY on loadedmetadata — the user never sees a bare video without lines
+      S.lines = defaultLines();
       S.mode = 'loading';
-      try { v.currentTime = 0.001; } catch (e) {}
+      S.progress = null;
       render();
-      waitPose(MODEL_WAIT_MS).then(function (lm) {
-        if (token !== S.token || S.mode === 'home') return;
-        if (lm) { runAuto(lm, token); return; }
-        // model not ready within 3 s → never block the user: default lines + pick-from-list
-        toFallback();
-        loadPose().then(function (lm2) {
-          if (!lm2 || token !== S.token) return;
-          if (S.mode !== 'fallback' || S.selected.length || S.userAdjusted || S.adjust) return;
-          runAuto(lm2, token);
-        });
-      });
+      try { v.currentTime = clamp(S.keys.address, 0.001, Math.max(0.001, S.dur - 0.02)); } catch (e) {}
+      // ② pose analysis with hard ceilings (model 6 s, whole analysis 12 s)
+      beginAnalysis(token, Date.now());
     });
   }
 
